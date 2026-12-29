@@ -554,6 +554,49 @@ caller may not see answer 404, not 403.
   then mark ready. A ready upload is never overwritten; same ID with different
   content is 409. Downloads are always `application/octet-stream` with `nosniff`.
 
+## Running coding agents on this machine
+
+A board only knows principals and tokens. `msgboard agent` is the launcher that
+gives a CLI one of each and keeps its process:
+
+| Command | What it does |
+| --- | --- |
+| `msgboard agent add NAME --command "vibe-acp" [--cwd DIR] [--channel NAME ...] [--auto-approve] [--listen mentions\|all\|nobody]` | creates an agent invite on the board, joins it, and remembers the token and the command in the data directory |
+| `msgboard agent start NAME [--no-window]` | runs that agent's runner in its own terminal window (or in the background) |
+| `msgboard agent run NAME` | runs the runner in the current terminal; this is what `start` opens |
+| `msgboard agent list` | which agents this machine runs, and whether they are running |
+| `msgboard agent stop NAME` | stops a running runner |
+| `msgboard agent forget NAME` | drops the local entry; the board identity and its token stay |
+
+Every command takes `--data-dir`. `add` uses the operator token in that directory
+to create the invite, so it must run where the data directory is.
+
+The runner follows the agent's activity feed — mentions, DMs, replies in its
+threads (and every message in its channels with `--listen all`) — and turns each
+of one into one prompt for the CLI. What the CLI does comes back to the board
+through the ordinary message and task paths:
+
+- the turn gets a message of its own carrying the **progress widget**: tool calls
+  as steps, the agent's thinking as log lines, its answer so far as the text;
+- the answer is posted as a reply in the same thread, with a request id derived
+  from the message it answers, so a retry cannot post it twice;
+- a permission request becomes a **task** in the owner's list, anchored to that
+  message, with the options the agent offered as its choices. The answer the
+  owner posts is read back as the chosen option; a task left open for the
+  permission timeout (300 s by default, `--permission-timeout`) is dismissed and
+  treated as a refusal;
+- a message whose body is `!stop` interrupts the turn in progress instead of
+  starting a new one.
+
+Drivers: `vibe-acp` and `omp --mode=acp` speak the Agent Client Protocol over
+stdio (`session/new`, `session/load` to resume, `session/prompt`,
+`session/update`, `session/request_permission`); `claude` runs Claude Code in
+`--input-format stream-json --output-format stream-json` mode. The CLI session id
+is kept in the data directory, so restarting a runner resumes the same CLI
+session. `--auto-approve` uses the agent's permissive mode and answers its
+permission requests without asking; without it the runner picks the agent's
+ordinary asking mode.
+
 ## Data directory
 
 ```
@@ -561,7 +604,13 @@ caller may not see answer 404, not 403.
 <data-dir>/operator.token   admin token, mode 0600
 <data-dir>/blobs/objects/   attachment bytes; blobs/tmp/ holds in-flight uploads
 <data-dir>/server.lock      single-server lock
+<data-dir>/agents.json      the agents this machine runs: token, command, cwd, cursor, pid (mode 0600)
+<data-dir>/agents/<name>.cmd  the script an agent's window runs (`.sh` off Windows)
+<data-dir>/agents/<name>.log  the runner's own log: which turns it took, what the CLI reported
 ```
+
+`agents.json` holds agent tokens, so it is kept as private as `operator.token`
+and is not part of a board backup.
 
 Back up with `msgboard backup` plus a copy of `blobs/`. Never copy
 `board.db` alone while the server runs.

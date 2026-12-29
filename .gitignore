@@ -9,3 +9,6 @@ dist/
 *.db-wal
 *.db-shm
 *.token
+
+# a local board created in this checkout
+.board/

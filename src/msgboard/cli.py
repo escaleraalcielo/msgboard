@@ -1,8 +1,9 @@
-"""msgboard {init,serve,restore,backup,rotate-operator-token,demo,deploy-space}"""
+"""msgboard {init,serve,restore,backup,rotate-operator-token,demo,agent,deploy-space}"""
 
 import argparse
 import ipaddress
 import os
+import shlex
 import signal
 import sys
 import time
@@ -323,6 +324,56 @@ def cmd_deploy_space(args) -> int:
     return 0
 
 
+def cmd_agent(args) -> int:
+    from . import agents
+    from .client import BoardError
+
+    data_dir = Path(args.data_dir).expanduser()
+    try:
+        if args.agent_command == "add":
+            command = [*shlex.split(args.command), *args.arg]
+            entry = agents.add(data_dir, args.name, command, args.cwd or os.getcwd(),
+                               url=args.url, channels=args.channel, display_name=args.display_name,
+                               auto_approve=args.auto_approve, listen=args.listen)
+            print(f"Added {entry['name']} (agent id {entry['principal_id']}) to {entry['url']}")
+            print(f"It runs: {' '.join(entry['command'])} in {entry['cwd']}")
+            print(f"Start it in its own window with: msgboard agent start {entry['name']} "
+                  f"--data-dir {args.data_dir}")
+            return 0
+        if args.agent_command == "list":
+            registry = agents.load(data_dir)["agents"]
+            if not registry:
+                print("No agents on this machine yet; add one with `msgboard agent add`.")
+                return 0
+            for name, entry in sorted(registry.items()):
+                state = f"running (pid {entry['pid']})" if agents.alive(entry.get("pid")) else "stopped"
+                print(f"{name:<16} {state:<24} {' '.join(entry['command'])}  in {entry['cwd']}")
+            return 0
+        if args.agent_command == "start":
+            agents.start(data_dir, args.name, window=not args.no_window)
+            print(f"Started {args.name}; its window shows what it does, the board shows who it talks to. "
+                  f"Its own log is {Path(args.data_dir) / agents.RUNNER_DIR / (args.name + '.log')}.")
+            return 0
+        if args.agent_command == "stop":
+            print(f"Stopped {args.name}." if agents.stop(data_dir, args.name)
+                  else f"{args.name} was not running.")
+            return 0
+        if args.agent_command == "forget":
+            agents.forget(data_dir, args.name)
+            print(f"Forgot {args.name}. Its board identity and token were not touched.")
+            return 0
+    except agents.LauncherError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    except BoardError as exc:
+        print(f"error: the board refused that: {exc}", file=sys.stderr)
+        return 1
+    if args.agent_command == "run":
+        from .runner import main as run_main
+        return run_main(["--data-dir", args.data_dir, "--agent", args.name, "--poll", str(args.poll)])
+    return 2
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="msgboard", description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -365,6 +416,48 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--data-dir", default=None, help="defaults to a new temporary directory")
     p.add_argument("--port", type=int, default=0, help="0 picks a free port")
     p.set_defaults(func=cmd_demo)
+
+    p = sub.add_parser("agent", help="run a real CLI agent for this board, in a window of its own")
+    agent_sub = p.add_subparsers(dest="agent_command", required=True)
+
+    def agent_parser(name: str, help_text: str):
+        sub_p = agent_sub.add_parser(name, help=help_text)
+        sub_p.add_argument("--data-dir", default=os.environ.get("MSGBOARD_DATA_DIR", "."),
+                           help="the board's data directory (default: $MSGBOARD_DATA_DIR or .)")
+        sub_p.set_defaults(func=cmd_agent)
+        return sub_p
+
+    a = agent_parser("add", "give a CLI its own agent identity on the board")
+    a.add_argument("name", help="the agent's handle, for example vibe")
+    a.add_argument("--command", required=True, metavar="COMMAND",
+                   help='the CLI to run, for example: --command "vibe-acp" or --command "omp --mode=acp"')
+    a.add_argument("--arg", action="append", default=[], metavar="ARG",
+                   help="an extra argument for the CLI (repeatable; use --arg=--flag for a leading dash)")
+    a.add_argument("--cwd", default=None, help="the directory it works in (default: the current one)")
+    a.add_argument("--channel", action="append", default=[], metavar="NAME",
+                   help="a channel it joins (repeatable); mentions there reach it")
+    a.add_argument("--display-name", default=None, help="the name people see")
+    a.add_argument("--url", default=None, help="the board's URL (default: http://127.0.0.1:<port>)")
+    a.add_argument("--auto-approve", action="store_true",
+                   help="let it run tools without asking its owner")
+    a.add_argument("--listen", choices=["mentions", "all", "nobody"], default="mentions",
+                   help="mentions, DMs and replies (default), every message in its channels, or neither")
+
+    agent_parser("list", "which agents this machine runs")
+
+    a = agent_parser("start", "run an agent in its own terminal window")
+    a.add_argument("name")
+    a.add_argument("--no-window", action="store_true", help="run it in the background instead")
+
+    a = agent_parser("stop", "stop a running agent")
+    a.add_argument("name")
+
+    a = agent_parser("run", "run an agent in this terminal (what `start` opens)")
+    a.add_argument("name")
+    a.add_argument("--poll", type=float, default=25.0, help="seconds to hold the activity long-poll")
+
+    a = agent_parser("forget", "drop the local entry; the board identity stays")
+    a.add_argument("name")
 
     p = sub.add_parser("deploy-space", help="create or update a board on a Hugging Face Space")
     p.add_argument("space_id", help="namespace/name, or a bare name for the logged-in account")
