@@ -8222,12 +8222,15 @@ function messageHTML(m, first, { inThread = false, rootId = null, showChannel = 
   }
   h += reactionsHTML(m);
   h += progressHTML(m, where);
-  if (!inThread && showInlineSummaryWidget(m)) {
+  if (!inThread && showReplyRow(m)) {
+    const summary = showInlineSummary(m);
+    const attrs = summary ? `data-inline-summary="${m.id}" aria-label="Replies and summary"` : 'aria-label="Replies"';
     const r = m.replies || { count: 0, participants: [], last_at: m.created_at };
     const mine = state.view === "threads" ? (m.pinned_unread || 0) : (r.for_me_unread || 0);   // mentions or replies for me in this thread that I have not opened yet
-    h += `<section class="reply-summary-widget" data-inline-summary="${m.id}" aria-label="Replies and summary"><div class="reply-summary-header"><button class="replies${mine ? " for-me" : ""}" data-thread="${m.id}"><span class="faces">${r.participants.slice(0, 4).map((p) => avatar(p, "xs", false)).join("")}</span>` +
+    h += `<section class="reply-summary-widget" ${attrs}><div class="reply-summary-header"><button class="replies${mine ? " for-me" : ""}" data-thread="${m.id}"><span class="faces">${r.participants.slice(0, 4).map((p) => avatar(p, "xs", false)).join("")}</span>` +
       `<b>${r.count} ${r.count === 1 ? "reply" : "replies"}</b>${mine ? `<span class="rbadge" title="${state.view === "threads" ? "Unread replies in this pinned thread" : "Unread for you in this thread"}">${mine} ${state.view === "threads" ? "unread" : "for you"}</span>` : ""}${r.count ? `<span class="when">Last reply ${esc(ago(r.last_at))}</span>` : ""}</button>`;
-    h += `<button type="button" class="summary-toggle" data-summary-toggle="${m.id}" aria-expanded="${!!inlineSummaryState(m).open}" aria-controls="inline-summary-${m.id}">Summary ${summaryCaretHTML()}</button></div>${inlineSummaryHTML(m)}</section>`;
+    if (summary) h += `<button type="button" class="summary-toggle" data-summary-toggle="${m.id}" aria-expanded="${!!inlineSummaryState(m).open}" aria-controls="inline-summary-${m.id}">Summary ${summaryCaretHTML()}</button>`;
+    h += `</div>${summary ? inlineSummaryHTML(m) : ""}</section>`;
   }
   h += `</div>`;
   const acts = [];
@@ -8248,7 +8251,7 @@ function messageHTML(m, first, { inThread = false, rootId = null, showChannel = 
   const threadId = m.thread_id || m.id, subscription = (m.thread_id ? state.byId.get(threadId) : m)?.subscription;
   const subLabel = `${subscription?.subscribed ? "Unsubscribe from" : "Subscribe to"} replies`;
   if (state.me) more.push(`<button type="button" data-thread-subscribe="${threadId}" class="${subscription?.subscribed ? "subscribed" : ""}" aria-pressed="${!!subscription?.subscribed}" title="${subLabel}" aria-label="${subLabel}"${!subscription || subscriptionPending.has(threadId) ? " disabled" : ""}>${ICONS.bell}<span class="mlabel">${subLabel}</span></button>`);
-  if (!inThread && !m.thread_id && state.me && state.me.identity_type === "user" && can("post") && !showInlineSummaryWidget(m)) {
+  if (!inThread && !m.thread_id && state.me && state.me.identity_type === "user" && can("post") && !showInlineSummary(m)) {
     more.push(item(`data-summary-open="${m.id}"`, "summary", "Summary"));
   }
   more.push(item(`data-copy-text="${m.id}"`, "copy", "Copy message text"));
@@ -8263,7 +8266,7 @@ function renderList(container, list, opts = {}) {
   for (const m of list) {
     const day = fmtDay(m.created_at);
     if (!opts.noDays && (!prev || fmtDay(prev.created_at) !== day)) { container.insertAdjacentHTML("beforeend", `<div class="day label">${esc(day)}</div>`); prev = null; }
-    const grouped = prev && prev.sender.id === m.sender.id && m.created_at - prev.created_at < 300 && !(showInlineSummaryWidget(prev) && !opts.inThread);
+    const grouped = prev && prev.sender.id === m.sender.id && m.created_at - prev.created_at < 300 && !(showReplyRow(prev) && !opts.inThread);
     const el = document.createElement("div");
     el.className = "msg k-" + kindLabel(m.sender) + (m.sender.id === state.me.id ? " mine" : "") + (grouped ? "" : " first") + (m.pinned ? " pinned" : "") + (state.panel && state.panel.type === "thread" && state.panel.root.id === m.id && !opts.inThread ? " open-thread" : "") +
       ((m.mentions || []).some((x) => x.id === state.me.id) ? " for-me" : "");
@@ -10763,7 +10766,11 @@ async function refreshPinnedThreads(force = false) {
     const changed = !pinnedState.loaded || JSON.stringify(pinnedState.items) !== JSON.stringify(rows) || unreadKey !== pinnedState.renderedKey;
     pinnedState.items = rows.map((m) => {
       const known = state.byId.get(m.id);
-      if (known && state.view === "threads") { Object.assign(known, m); return known; }
+      if (known && state.view === "threads") {
+        // The server omits this flag when the last available summary goes away.
+        if (!m.has_thread_summary) delete known.has_thread_summary;
+        Object.assign(known, m); return known;
+      }
       if (state.view === "threads") remember(m);
       return m;
     });
@@ -11385,11 +11392,12 @@ function bindProgressWidgets(container) {
 }
 const inlineSummaries = new Map();
 let inlineSummaryTimer = null;
-function inlineSummaryOpen(m) {
-  return !!(state.me && inlineSummaries.get(`${state.me.id}:${m.id}`)?.open);
+function showInlineSummary(m) {
+  // Keep a drawer opened from More actions until the user closes it, even before the first request.
+  return m.has_thread_summary || (state.me && inlineSummaries.get(`${state.me.id}:${m.id}`)?.open);
 }
-function showInlineSummaryWidget(m) {
-  return !!(m && !m.thread_id && ((m.replies && m.replies.count) || m.has_thread_summary || inlineSummaryOpen(m) || state.view === "threads"));
+function showReplyRow(m) {
+  return !!(m && !m.thread_id && (m.replies?.count || showInlineSummary(m) || state.view === "threads"));
 }
 function revealInlineSummary(id) {
   const sc = $("scroll"), widget = $("messages").querySelector(`[data-inline-summary="${id}"]`);
@@ -11537,7 +11545,7 @@ function bindInlineSummaryWidget(widget, view) {
   toggle.onclick = (event) => {
     event.stopPropagation(); view.open = !view.open; view.loaded = false; view.details = false; view.reveal = view.open; view.read++;
     toggle.setAttribute("aria-expanded", String(view.open));
-    if (!view.open && !showInlineSummaryWidget(view.root)) {
+    if (!showInlineSummary(view.root)) {
       scheduleInlineSummaries();
       if (state.view === "chat" && state.current) renderFeed(false);
       else if (state.view === "threads") renderPinnedThreads();
