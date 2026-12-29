@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import asyncio
-import fcntl
 import logging
 import mimetypes
 import os
@@ -28,6 +27,7 @@ from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, Res
 from starlette.background import BackgroundTask
 
 from . import db as dbmod
+from . import filelock
 from . import guide
 from . import store
 from .blobs import LocalBlobStore, new_hasher
@@ -204,11 +204,9 @@ class Board:
         db_path = self.data_dir / DB_NAME
         if not db_path.exists():
             raise NotInitialized(f"no board in {self.data_dir}; run `msgboard init` first")
-        self._lock_fh = open(self.data_dir / "server.lock", "a")
         try:
-            fcntl.flock(self._lock_fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            self._lock_fh.close()
+            self._lock_fh = filelock.acquire(self.data_dir / "server.lock")
+        except filelock.LockUnavailable:
             raise AlreadyRunning(f"another server is already using {self.data_dir}")
         check = dbmod.connect(db_path)
         try:
@@ -271,10 +269,7 @@ class Board:
             loop.call_soon_threadsafe(self.notifier.wake_all)
 
     def _release_lock(self) -> None:
-        try:
-            fcntl.flock(self._lock_fh, fcntl.LOCK_UN)
-        finally:
-            self._lock_fh.close()
+        filelock.release(self._lock_fh)
 
     async def flush_presence(self) -> None:
         versions, records = self.presence.pending()

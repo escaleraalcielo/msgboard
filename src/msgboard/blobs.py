@@ -9,6 +9,9 @@ from pathlib import Path
 
 
 def _fsync_dir(path: Path) -> None:
+    if os.name == "nt":
+        # Windows cannot open a directory to fsync it; the rename is durable once it returns.
+        return
     fd = os.open(path, os.O_RDONLY)
     try:
         os.fsync(fd)
