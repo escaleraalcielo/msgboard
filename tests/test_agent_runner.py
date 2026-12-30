@@ -104,6 +104,46 @@ def test_runner_asks_its_owner_about_a_tool_before_it_runs(env, tmp_path):
         bot.stop()
 
 
+def test_board_changes_tool_permissions_for_the_next_turn(env, tmp_path):
+    channel = env.op.create_channel("work")["id"]
+    bot = Running(env, tmp_path)
+    try:
+        assert bot.client.me()["auto_approve_tools"] is False
+        env.op.post(channel, "@bot ASK")
+        question = wait_for("the permission task", lambda: env.op.tasks()["items"])[0]
+        env.op.task_action(question["id"], "answer", question["version"], option_ids=["allow_once"])
+        wait_for("the manual answer", lambda: any(m["body"].startswith("the stub answered:") for m in bot.answers(channel)))
+        wait_for("the runner to become idle", lambda: bot.runner.current is None and bot.runner.turns.empty())
+
+        env.op.update_identity(bot.agent_id, auto_approve_tools=True)
+        wait_for("the runner to adopt Auto", lambda: bot.runner.auto_approve)
+
+        def saved_permission(value):
+            try:
+                return agents.entry(env.data_dir, bot.name)["auto_approve"] is value
+            except OSError:  # Windows can briefly deny a read during atomic replacement.
+                return False
+        wait_for("Auto to be saved locally", lambda: saved_permission(True))
+        env.op.post(channel, "@bot ASK again")
+        wait_for("the automatic answer", lambda: len([m for m in bot.answers(channel) if m["body"].startswith("the stub answered:")]) == 2)
+        assert [m["body"] for m in bot.answers(channel) if m["body"].startswith("the stub answered:")][1].endswith("(permission: allow_once)")
+        wait_for("the runner to become idle", lambda: bot.runner.current is None and bot.runner.turns.empty())
+        assert env.op.tasks()["items"] == []
+
+        env.op.update_identity(bot.agent_id, auto_approve_tools=False)
+        wait_for("the runner to adopt Ask", lambda: not bot.runner.auto_approve)
+        wait_for("Ask to be saved locally", lambda: saved_permission(False))
+        env.op.post(channel, "@bot ASK once more")
+        questions = wait_for("the new permission task", lambda: env.op.tasks()["items"])
+        assert questions[0]["id"] != question["id"]
+        assert questions[0]["agent"]["id"] == bot.agent_id
+    finally:
+        for item in env.op.tasks()["items"]:
+            env.op.task_action(item["id"], "dismiss", item["version"], notify=False)
+        wait_for("the runner to become idle", lambda: bot.runner.current is None and bot.runner.turns.empty())
+        bot.stop()
+
+
 def test_an_agents_window_leaves_its_log_behind(env, tmp_path, monkeypatch):
     """The window goes away with the runner, so the script points it at a file."""
     entry = agents.add(env.data_dir, "bot", [sys.executable, STUB], str(tmp_path),

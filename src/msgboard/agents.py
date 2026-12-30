@@ -13,6 +13,7 @@ import json
 import os
 import subprocess
 import sys
+import threading
 from pathlib import Path
 from shutil import which
 
@@ -21,6 +22,7 @@ from .config import DEFAULT_PORT, OPERATOR_TOKEN_FILE
 
 AGENTS_FILE = "agents.json"
 RUNNER_DIR = "agents"
+_REGISTRY_LOCK = threading.Lock()
 
 
 class LauncherError(RuntimeError):
@@ -93,6 +95,7 @@ def add(data_dir: Path, name: str, command: list[str], cwd: str, *, url: str | N
         with Client.join(url, invite["code"], display_name=display_name) as agent:
             identity = agent.identity
             token = agent.token
+        operator.update_identity(identity["id"], auto_approve_tools=bool(auto_approve))
 
     agent_entry = {
         "name": name,
@@ -130,13 +133,14 @@ def forget(data_dir: Path, name: str) -> None:
 
 
 def update(data_dir: Path, name: str, **changes) -> dict:
-    registry = load(data_dir)
-    agent = registry["agents"].get(name)
-    if agent is None:
-        raise LauncherError(f"no agent named {name} in {data_dir}")
-    agent.update(changes)
-    save(data_dir, registry)
-    return agent
+    with _REGISTRY_LOCK:
+        registry = load(data_dir)
+        agent = registry["agents"].get(name)
+        if agent is None:
+            raise LauncherError(f"no agent named {name} in {data_dir}")
+        agent.update(changes)
+        save(data_dir, registry)
+        return agent
 
 
 def runner_script(data_dir: Path, name: str, entry_: dict) -> Path:

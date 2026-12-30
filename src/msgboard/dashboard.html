@@ -832,6 +832,8 @@ main:has(#chat-view[style*="none"]) .unfurl-notice { bottom: 20px; }
 .board-trust-row { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--rule); }
 .agent-listen-row { position: relative; display: flex; align-items: center; gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--rule); }
 .agent-listen-label { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; cursor: pointer; }
+.agent-permissions-row { flex-wrap: wrap; }
+.agent-permissions-row .small { flex-basis: 100%; }
 .info-tip-wrap { display: inline-flex; align-items: center; }
 .info-tip-btn { width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--rule-2); background: var(--panel); color: var(--ink-2); font: 600 11px/1 var(--mono); display: inline-grid; place-items: center; padding: 0; }
 .info-tip-btn:hover, .info-tip-btn:focus-visible, .info-tip-wrap.open .info-tip-btn { border-color: var(--ink); color: var(--ink); outline: none; }
@@ -3477,6 +3479,419 @@ html[data-kbd="1"] .cbox .bar .tool { width: 28px; height: 28px; }
 [data-theme="paper"] #messages .reply-summary-widget:has(.replies.for-me) { border-color: var(--accent); box-shadow: 2px 2px 0 color-mix(in srgb, var(--accent) 24%, transparent); }
 [data-theme="grid"] #messages .msg.open-thread .reply-summary-header { background: var(--grid-open-bg); color: var(--grid-open-ink); border-color: var(--grid-hi-border); }
 
+/* ---- Needs you: one queue for the decisions and messages that interrupt the reader ---- */
+#needs-you { padding: 0; }
+.needs-page { max-width: 960px; margin: 0 auto; padding: 28px 32px 48px; }
+.needs-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; margin-bottom: 22px; }
+.needs-head h3 { margin: 0 0 5px; font: 600 24px/1.2 var(--sans); letter-spacing: -.02em; }
+.needs-head p { margin: 0; color: var(--ink-2); font-size: 13px; }
+.needs-tabs { display: flex; gap: 4px; padding: 3px; border: 1px solid var(--rule); border-radius: 8px; background: var(--panel); width: fit-content; margin-bottom: 24px; }
+.needs-tabs button { border: 0; border-radius: 5px; padding: 6px 12px; background: transparent; color: var(--ink-2); font: 500 12px/1.2 var(--sans); }
+.needs-tabs button[aria-selected="true"] { background: var(--select); color: var(--select-ink); }
+.needs-tabs .count { margin-left: 5px; opacity: .7; }
+.needs-section { margin-top: 24px; }
+.needs-section:first-child { margin-top: 0; }
+.needs-section > h4 { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; color: var(--ink-2); font: 600 12px/1.2 var(--sans); letter-spacing: .04em; text-transform: uppercase; }
+.needs-section > h4 .count { padding: 2px 6px; border: 1px solid var(--rule-2); border-radius: 999px; font-size: 10px; letter-spacing: 0; }
+.needs-list { display: flex; flex-direction: column; gap: 8px; }
+.needs-card { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: start; gap: 12px; width: 100%; padding: 14px; border: 1px solid var(--rule); border-radius: 8px; background: var(--bg); color: var(--ink); text-align: left; font: inherit; }
+button.needs-card { cursor: pointer; }
+button.needs-card:hover { border-color: var(--rule-2); background: var(--hover); }
+.needs-card.permission { border-left: 3px solid var(--attention, #c2410c); }
+.needs-card.failed { border-left: 3px solid var(--attention, #c2410c); }
+.needs-card .needs-copy { min-width: 0; }
+.needs-card .needs-title { display: block; font-size: 14px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+.needs-card .needs-meta { display: flex; flex-wrap: wrap; gap: 4px 8px; margin-top: 4px; color: var(--ink-2); font-size: 12px; }
+.needs-card .needs-preview { margin-top: 7px; color: var(--ink-2); font-size: 13px; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.needs-card .needs-action { align-self: center; flex: none; }
+.needs-card .needs-mark { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; background: var(--panel); color: var(--ink-2); font: 600 13px/1 var(--sans); }
+.needs-card.permission .needs-mark, .needs-card.failed .needs-mark { background: var(--attention, #c2410c); color: #fff; }
+.needs-empty { padding: 28px 16px; border: 1px dashed var(--rule-2); border-radius: 8px; color: var(--ink-2); text-align: center; font-size: 14px; }
+.needs-empty b { display: block; color: var(--ink); margin-bottom: 4px; }
+.channel-attention { flex: none; display: flex; align-items: center; gap: 10px; padding: 9px 20px; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); background: color-mix(in srgb, var(--mark, #ffd800) 20%, var(--bg)); color: var(--ink); font-size: 13px; }
+.channel-attention button { border: 0; background: none; color: inherit; font: 600 13px/1.2 var(--sans); text-decoration: underline; text-underline-offset: 3px; margin-left: auto; cursor: pointer; }
+.thread-context { flex: none; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; padding: 9px 20px; border-top: 1px solid var(--rule); background: var(--panel); color: var(--ink-2); font-size: 12px; }
+.thread-context-label { margin-right: auto; }
+.thread-context-label b { color: var(--ink); font-weight: 600; }
+/* The attention queue and thread-focus treatment belong to Mistral; other reading themes keep their established layout. */
+:root:not([data-theme="mistral"]) #needs-you-nav,
+:root:not([data-theme="mistral"]) #needs-you,
+:root:not([data-theme="mistral"]) .channel-attention,
+:root:not([data-theme="mistral"]) .thread-context,
+:root:not([data-theme="mistral"]) .thread-root-label,
+:root:not([data-theme="mistral"]) #mobile-nav { display: none !important; }
+[data-theme="mistral"] #app.thread-focused #composer { display: none; }
+[data-theme="mistral"] #app.thread-focused .channel-attention { display: none; }
+.thread-root-label { margin: 0 0 6px; color: var(--ink-3); font: 600 10px/1.2 var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+.msg-progress.waiting { border-color: var(--attention, #c2410c); }
+.msg-progress.waiting .mp-head { background: color-mix(in srgb, var(--mark, #ffd800) 20%, var(--panel)); }
+.mp-wait-ico { width: 15px; height: 15px; border-radius: 50%; flex: none; display: grid; place-items: center; border: 1.5px solid var(--attention, #c2410c); color: var(--attention, #c2410c); font: 700 9px/1 var(--mono); }
+.mp-badge-wait { border-color: var(--attention, #c2410c); color: var(--attention, #c2410c); background: transparent; }
+#mobile-nav { display: none; }
+@media (max-width: 720px) {
+  .needs-page { padding: 20px 16px 88px; }
+  .needs-head { margin-bottom: 16px; }
+  .needs-head h3 { font-size: 21px; }
+  .needs-head .btn { padding: 5px 10px; }
+  .needs-card { grid-template-columns: 28px minmax(0, 1fr); gap: 9px; padding: 12px 10px; }
+  .needs-card .needs-mark { width: 28px; height: 28px; font-size: 12px; }
+  .needs-card .needs-action { grid-column: 2; justify-self: start; margin-top: 2px; }
+  .needs-tabs { width: 100%; }
+  .needs-tabs button { flex: 1; padding: 8px 6px; }
+  .channel-attention { padding: 8px 12px; font-size: 12px; }
+  .channel-attention button { font-size: 12px; }
+  .thread-context { padding: 8px 12px; }
+}
+
+/* ---- Mistral: a highlighter. Black and white, Geist, a 760px column; yellow marks what is addressed to you and
+   the open channel, orange only what waits for a decision. An agent's run is a step list under its answer. */
+@media (prefers-color-scheme: light) {
+  :root[data-theme="mistral"] {
+    --bg: #ffffff; --panel: #ffffff; --hover: #f3f3f3; --well: #f3f3f3;
+    --rule: #e8e8e8; --rule-2: #e8e8e8; --rule-bar: #c8c8c8;
+    --ink: #010101; --ink-2: #5c5c5c; --ink-3: #8a8a8a; --ink-deact: #8a8a8a;
+    --select: #010101; --select-ink: #ffffff; --x-hover: #e0e0e0; --select-x-hover: rgba(255, 255, 255, .18);
+    --mark: #ffd800; --mark-ink: #010101; --mark-deep: #ff8205; --attention: #fa500f; --positive: #1f7a3f;
+    --sh1: 0 1px 2px rgba(1, 1, 1, .04), 0 2px 12px rgba(1, 1, 1, .08);
+    --sh2: 0 4px 24px rgba(1, 1, 1, .14);
+    --accent: #010101; --on-accent: #ffffff;
+  }
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="mistral"] {
+    --bg: #0b0b0b; --panel: #0b0b0b; --hover: #1a1a1a; --well: #1a1a1a;
+    --rule: #2a2a2a; --rule-2: #2a2a2a; --rule-bar: #4a4a4a;
+    --ink: #f5f5f5; --ink-2: #a3a3a3; --ink-3: #6b6b6b; --ink-deact: #6b6b6b;
+    --select: #f5f5f5; --select-ink: #0b0b0b; --x-hover: #2a2a2a; --select-x-hover: rgba(11, 11, 11, .14);
+    --sh1: 0 1px 0 rgba(0, 0, 0, .5), 0 2px 12px rgba(0, 0, 0, .5);
+    --sh2: 0 4px 24px rgba(0, 0, 0, .6);
+    --accent: #f5f5f5; --on-accent: #0b0b0b;
+    --mark: #ffd800; --mark-ink: #0b0b0b; --mark-deep: #ff8205; --attention: #fa500f; --positive: #1f7a3f;
+  }
+}
+:root[data-theme="mistral"] { --r: 8px; --measure: 72ch; }
+[data-theme="mistral"] body { font-family: "Geist", var(--sans); font-size: 15px; line-height: 1.5; letter-spacing: -.003em; }
+[data-theme="mistral"] .mono, [data-theme="mistral"] code, [data-theme="mistral"] pre { font-family: "Geist Mono", var(--mono); }
+
+/* ---- shell: a 240px sidebar on the same ground as the channel; the thread a 400px pane ---- */
+[data-theme="mistral"] #app { grid-template-columns: 240px minmax(0, 1fr); }
+[data-theme="mistral"] #app.with-panel { grid-template-columns: 240px minmax(0, 1fr) var(--panel-w); }
+[data-theme="mistral"] #app { --panel-w: 400px; }
+[data-theme="mistral"] aside { background: var(--panel); border-right: 1px solid var(--rule); }
+[data-theme="mistral"] #panel { border-left: 1px solid var(--rule); background: var(--bg); }
+[data-theme="mistral"] #board-tabs { background: var(--panel); }
+
+/* ---- brand row: the nine-square mark, a 20px name ---- */
+[data-theme="mistral"] .brand, [data-theme="mistral"] .topbar { height: 56px; min-height: 56px; padding: 0 16px 0 20px; gap: 10px; align-items: center; border-bottom: 0; }
+[data-theme="mistral"] .topbar { padding: 0 24px; border-bottom: 1px solid var(--rule); }
+[data-theme="mistral"] .brand { padding: 0 12px 0 20px; }
+[data-theme="mistral"] .brand b { font-size: 16px; font-weight: 600; letter-spacing: -.01em; display: flex; align-items: center; gap: 10px; }
+[data-theme="mistral"] .brand b::before {
+  content: ""; width: 18px; height: 18px; flex: none; margin-right: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Crect x='0' y='0' width='5.6' height='5.6' fill='%23FFD800'/%3E%3Crect x='6.2' y='0' width='5.6' height='5.6' fill='%23FFD800'/%3E%3Crect x='12.4' y='0' width='5.6' height='5.6' fill='%23FFD800'/%3E%3Crect x='0' y='6.2' width='5.6' height='5.6' fill='%23FFD800'/%3E%3Crect x='6.2' y='6.2' width='5.6' height='5.6' fill='%23FFD800'/%3E%3Crect x='12.4' y='6.2' width='5.6' height='5.6' fill='%23FF8205'/%3E%3Crect x='0' y='12.4' width='5.6' height='5.6' fill='%23FF8205'/%3E%3Crect x='6.2' y='12.4' width='5.6' height='5.6' fill='%23FA500F'/%3E%3Crect x='12.4' y='12.4' width='5.6' height='5.6' fill='%23FF8205'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+[data-theme="mistral"] .brand button { width: 28px; height: 28px; border-radius: 6px; color: var(--ink-2); }
+[data-theme="mistral"] .brand button:hover, [data-theme="mistral"] .brand button.on { background: var(--hover); color: var(--ink); }
+
+/* ---- top bar: a 20px title, the description and the counts in grey ---- */
+[data-theme="mistral"] .topbar > h2, [data-theme="mistral"] .topbar > .desc, [data-theme="mistral"] .topbar > .meta,
+[data-theme="mistral"] .topbar > .linkish { line-height: 1.3; }
+[data-theme="mistral"] .topbar h2 { font-size: 20px; font-weight: 600; letter-spacing: -.015em; }
+[data-theme="mistral"] .topbar h2 .glyph { font-family: var(--sans); font-weight: 400; color: var(--ink-2); margin-right: 2px; }
+[data-theme="mistral"] .topbar .desc, [data-theme="mistral"] .topbar .meta { font-size: 13px; color: var(--ink-2); font-family: var(--sans); }
+[data-theme="mistral"] .topbar .meta { font-variant-numeric: tabular-nums; }
+[data-theme="mistral"] .topbar .info-btn, [data-theme="mistral"] .topbar .close { border-radius: 6px; }
+[data-theme="mistral"] .topbar .close { font-size: 18px; }
+
+/* ---- sidebar: a raised search field, 32px rows, a yellow bar on the open channel ---- */
+[data-theme="mistral"] .search-box { padding: 12px 12px 10px; }
+[data-theme="mistral"] .search-box input { height: 32px; padding: 0 10px; background: var(--hover); border: 1px solid transparent; border-radius: 6px; font-size: 13px; font-family: var(--sans); }
+[data-theme="mistral"] .search-box input:focus { background: var(--bg); border-color: var(--ink); }
+[data-theme="mistral"] :is(.nav-scroll, .scroll) { scrollbar-gutter: auto; }
+[data-theme="mistral"] aside .nav-scroll { scrollbar-width: none; }
+[data-theme="mistral"] aside .nav-scroll::-webkit-scrollbar { display: none; }
+[data-theme="mistral"] #threads-nav, [data-theme="mistral"] #tasks-nav, [data-theme="mistral"] #activity-list { padding: 0 12px; margin: 0; }
+[data-theme="mistral"] #threads-nav { padding-top: 2px; }
+[data-theme="mistral"] .navlist { padding: 0 12px; }
+[data-theme="mistral"] .channel-group .navlist { padding-left: 12px; }
+[data-theme="mistral"] .navlist li button {
+  min-height: 32px; padding: 0 10px; gap: 10px; border-radius: 6px; font-size: 14px; font-weight: 500; color: var(--ink);
+}
+[data-theme="mistral"] .navlist li button:hover { background: var(--hover); }
+[data-theme="mistral"] .navlist .glyph { width: 16px; color: var(--ink-2); font-family: var(--sans); font-size: 14px; font-weight: 400; }
+[data-theme="mistral"] #threads-nav .glyph svg, [data-theme="mistral"] #tasks-nav .glyph svg, [data-theme="mistral"] #activity-list .glyph svg { width: 16px; height: 16px; }
+[data-theme="mistral"] .navlist button.unread { font-weight: 600; }
+[data-theme="mistral"] .navlist li button.active, [data-theme="mistral"] .navlist li button.active:hover,
+[data-theme="mistral"] .navlist li.dm-row.is-active button.dm-link, [data-theme="mistral"] .navlist li.dm-row.is-active:hover button.dm-link {
+  background: var(--hover); color: var(--ink); font-weight: 600; box-shadow: inset 3px 0 0 var(--mark);
+}
+[data-theme="mistral"] .navlist button.active .glyph, [data-theme="mistral"] .navlist li.dm-row.is-active button.dm-link .glyph { color: var(--ink); opacity: 1; }
+[data-theme="mistral"] .navlist .count, [data-theme="mistral"] .navlist li button.active .count {
+  background: none; color: var(--ink-2); font: 500 12px/16px var(--sans); padding: 0; letter-spacing: 0; font-variant-numeric: tabular-nums;
+}
+[data-theme="mistral"] .navlist .count.soft { background: none; color: var(--ink-3); border: 0; padding: 0; font-weight: 400; }
+[data-theme="mistral"] #tasks-nav .count:not(.soft), [data-theme="mistral"] #tasks-nav li button.active .count:not(.soft) {
+  min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--attention); color: #ffffff;
+  font: 600 11px/18px var(--sans); text-align: center;
+}
+[data-theme="mistral"] aside .side-head { padding: 18px 10px 6px; }
+[data-theme="mistral"] aside .side-head .label, [data-theme="mistral"] .group-toggle {
+  font: 500 12px/1.2 var(--sans); letter-spacing: 0; text-transform: none; color: var(--ink-2);
+}
+[data-theme="mistral"] aside .side-head button { font: 14px/1 var(--sans); color: var(--ink-2); }
+[data-theme="mistral"] .group-head { padding: 14px 10px 6px; }
+[data-theme="mistral"] .group-head .count { font: 500 12px/16px var(--sans); background: none; color: var(--ink-2); padding: 0; }
+[data-theme="mistral"] .navlist .avatar.xs { width: 18px; height: 18px; }
+[data-theme="mistral"] .side-foot { border-top: 1px solid var(--rule); }
+[data-theme="mistral"] .me { height: 60px; padding: 0 12px 0 14px; gap: 10px; }
+[data-theme="mistral"] .me .who div:first-child { font-size: 13px; font-weight: 600; }
+[data-theme="mistral"] .me .who .label { font: 400 12px/1.2 var(--sans); text-transform: none; letter-spacing: 0; }
+[data-theme="mistral"] .me .avatar { width: 28px; height: 28px; }
+[data-theme="mistral"] .side-toggles { padding: 0 12px 10px; font-size: 12px; color: var(--ink-2); }
+
+/* ---- controls: pills for the one action, 8px corners for fields and chips ---- */
+[data-theme="mistral"] .btn { border-radius: 999px; padding: 7px 14px; font-size: 13px; font-weight: 500; border-color: var(--ink); }
+[data-theme="mistral"] .btn:hover { opacity: .86; }
+[data-theme="mistral"] .btn.ghost { background: transparent; color: var(--ink); border-color: var(--rule); }
+[data-theme="mistral"] .btn.small { padding: 4px 10px; font-size: 12px; border-radius: 999px; }
+[data-theme="mistral"] input[type=text], [data-theme="mistral"] input[type=password], [data-theme="mistral"] input[type=number],
+[data-theme="mistral"] select, [data-theme="mistral"] textarea.plain, [data-theme="mistral"] .sq input, [data-theme="mistral"] .channel-browser input {
+  border-radius: 8px; border-color: var(--rule); background: var(--bg); font-family: var(--sans); font-size: 14px; padding: 8px 12px;
+}
+[data-theme="mistral"] input:focus, [data-theme="mistral"] select:focus { border-color: var(--ink); }
+[data-theme="mistral"] .linkish { font: 500 12px/1.4 var(--sans); border-radius: 6px; padding: 3px 10px; }
+[data-theme="mistral"] .err { border-left: 3px solid var(--attention); color: var(--ink); font-family: var(--sans); font-size: 13px; }
+[data-theme="mistral"] .label { font: 400 12px/1 var(--sans); letter-spacing: 0; text-transform: none; color: var(--ink-2); }
+[data-theme="mistral"] .seg { border-radius: 8px; overflow: hidden; border-color: var(--rule); }
+[data-theme="mistral"] .seg button { font: 500 13px/1 var(--sans); padding: 0 12px; height: 30px; }
+[data-theme="mistral"] .scheme-picks button, [data-theme="mistral"] .theme-picks button, [data-theme="mistral"] .card, [data-theme="mistral"] .tiles,
+[data-theme="mistral"] .tasks-source { border-radius: var(--r); }
+[data-theme="mistral"] .scheme-picks { overflow: hidden; }
+[data-theme="mistral"] .scheme-picks button { font-family: var(--sans); font-size: 13px; }
+[data-theme="mistral"] .actions, [data-theme="mistral"] .more-menu, [data-theme="mistral"] .info-pop, [data-theme="mistral"] .who-pop,
+[data-theme="mistral"] .react-pop, [data-theme="mistral"] .quick-pop, [data-theme="mistral"] .pop, [data-theme="mistral"] .menu,
+[data-theme="mistral"] .inv-pop, [data-theme="mistral"] dialog { border-radius: var(--r); border-color: var(--rule); box-shadow: var(--sh2); }
+[data-theme="mistral"] .actions { box-shadow: var(--sh1); background: var(--bg); }
+[data-theme="mistral"] .actions button + button, [data-theme="mistral"] .actions .more-wrap { border-left-color: var(--rule); }
+[data-theme="mistral"] .new-below { background: var(--mark); color: var(--mark-ink); border-color: transparent; border-radius: 999px; font-weight: 500; }
+[data-theme="mistral"] .act.unread .why { background: var(--mark); color: var(--mark-ink); border-color: transparent; border-radius: 4px; }
+
+/* ---- the channel feed: a 760px column, day rules, rows that light up on hover or when they address you ---- */
+[data-theme="mistral"] main #chat-view > #scroll { padding: 0 0 8px; }
+[data-theme="mistral"] main #messages { width: 100%; max-width: 792px; margin: 0 auto; padding: 0 16px; }
+[data-theme="mistral"] #messages > .older { margin: 8px 0 4px; padding: 0; text-align: center; font-family: var(--sans); }
+[data-theme="mistral"] #messages > .older button { border-radius: 999px; font: 500 12px/1 var(--sans); padding: 6px 12px; border-color: var(--rule); color: var(--ink-2); }
+[data-theme="mistral"] #messages > .older button:hover { border-color: var(--ink); color: var(--ink); }
+[data-theme="mistral"] #messages > .day { margin: 16px 8px 12px; gap: 12px; font: 600 12px/1 var(--sans); color: var(--ink-2); }
+[data-theme="mistral"] #messages > .day::before, [data-theme="mistral"] #messages > .day::after { border-top-color: var(--rule); }
+[data-theme="mistral"] #messages > .day:first-child { margin-top: 8px; }
+[data-theme="mistral"] .msg { grid-template-columns: 32px minmax(0, 1fr); column-gap: 12px; padding: 6px 16px 6px 8px; border-radius: var(--r); }
+[data-theme="mistral"] .msg.first { padding-top: 8px; }
+[data-theme="mistral"] .msg:hover { background: var(--hover); }
+[data-theme="mistral"] .msg > .avatar { width: 32px; height: 32px; }
+[data-theme="mistral"] .msg > .avatar:not(.user):not(.system), [data-theme="mistral"] .msg > .avatar:not(.user):not(.system) > .pat,
+[data-theme="mistral"] .msg > .avatar:not(.user):not(.system) > img { border-radius: 50%; }
+[data-theme="mistral"] .msg > .avatar:not(.user):not(.system) { background: var(--hover); border-color: transparent; }
+[data-theme="mistral"] .msg > .avatar.user { border-color: var(--ink); }
+[data-theme="mistral"] .msg > .avatar.system { background: transparent; }
+/* a message that names you, or that is pinned or open in the thread, sits on the raised tint; the open thread also gets the yellow edge */
+[data-theme="mistral"] .msg:has(.mention.mine), [data-theme="mistral"] .msg.pinned { background: var(--hover); box-shadow: none; }
+[data-theme="mistral"] .msg.open-thread { background: var(--hover); box-shadow: inset 3px 0 0 var(--mark); border-radius: 0 var(--r) var(--r) 0; }
+[data-theme="mistral"] .msg.flash { animation: mistral-flash 2.2s ease-out; }
+@keyframes mistral-flash {
+  0%, 30% { background: color-mix(in srgb, var(--mark) 45%, var(--bg)); }
+  100% { background: transparent; }
+}
+[data-theme="mistral"] .msg .head { gap: 8px; line-height: 22px; margin-bottom: 2px; }
+[data-theme="mistral"] .msg .head .name { font-size: 14px; font-weight: 600; letter-spacing: -.01em; }
+[data-theme="mistral"] .msg .head .name.inactive-name { color: var(--ink-deact); }
+[data-theme="mistral"] .msg .head .label { font: 400 12px/22px var(--sans); letter-spacing: 0; text-transform: none; color: var(--ink-2); padding: 0; border: 0; background: none; }
+[data-theme="mistral"] .msg .head .head-meta, [data-theme="mistral"] .msg .head .time, [data-theme="mistral"] .msg .head .seq {
+  margin-left: 0; font: 400 12px/22px var(--sans); color: var(--ink-2); font-variant-numeric: tabular-nums; letter-spacing: 0;
+}
+[data-theme="mistral"] .msg .head .imp { font: 500 11px/1 var(--sans); border-radius: 4px; padding: 2px 5px; letter-spacing: 0; }
+[data-theme="mistral"] .msg .pin-label { font: 500 11px/1.2 var(--sans); letter-spacing: 0; text-transform: none; color: var(--ink-2); margin-bottom: 2px; }
+[data-theme="mistral"] .msg .body { font-size: 15px; line-height: 24px; color: var(--ink); letter-spacing: 0; }
+[data-theme="mistral"] .body a:not([data-board-file]) { color: var(--ink); text-decoration: underline; text-decoration-color: var(--ink-3); text-underline-offset: 3px; }
+[data-theme="mistral"] .body .mention { color: var(--mark-ink); background: var(--mark); font-weight: 500; text-decoration: none; padding: 0 3px; border-radius: 3px; }
+[data-theme="mistral"] .body .mention.mine { background: var(--mark-deep); color: var(--mark-ink); }
+[data-theme="mistral"] .body .mention.inactive { color: var(--ink-deact); background: none; }
+[data-theme="mistral"] .msg-unfurl-body .mention.mine { background: var(--mark-deep); color: var(--mark-ink); padding: 0 3px; border-radius: 3px; }
+[data-theme="mistral"] .navlist li.dm-row.is-active button.dm-hide { color: var(--ink-2); }
+[data-theme="mistral"] .body code { font: 500 13px/1.4 var(--mono); background: var(--hover); border: 0; border-radius: 4px; padding: 1px 5px; }
+[data-theme="mistral"] .body pre { font: 400 13px/1.6 var(--mono); background: var(--hover); border: 1px solid var(--rule); border-radius: var(--r); padding: 10px 14px; margin: 8px 0; }
+[data-theme="mistral"] .codebar button { border-radius: 6px; border-color: var(--rule); background: var(--bg); }
+[data-theme="mistral"] .body.md th { background: var(--hover); }
+[data-theme="mistral"] .body.md th, [data-theme="mistral"] .body.md td { border-color: var(--rule); padding: 5px 10px; font-size: 13.5px; }
+[data-theme="mistral"] .body.md blockquote { border-left: 3px solid var(--rule-bar); padding-left: 12px; color: var(--ink-2); margin: 6px 0; }
+[data-theme="mistral"] .fchip { border-radius: var(--r); border-color: var(--rule); }
+[data-theme="mistral"] .fprev { border-radius: 6px; background: var(--hover); border: 0; }
+/* the reply pill and the reaction chips */
+[data-theme="mistral"] .replies, [data-theme="mistral"] #messages .msg .reply-summary-header > .replies {
+  height: 28px; margin-top: 6px; padding: 0 10px 0 6px; gap: 8px; border-radius: 14px; background: var(--hover); border-color: transparent;
+  font: 500 13px/1 var(--sans); color: var(--ink);
+}
+[data-theme="mistral"] .replies:hover, [data-theme="mistral"] .replies.for-me { border-color: transparent; background: color-mix(in srgb, var(--mark) 55%, var(--bg)); }
+[data-theme="mistral"] .replies b { font-weight: 600; text-decoration: none; }
+[data-theme="mistral"] .replies .faces { gap: 2px; }
+[data-theme="mistral"] .replies .faces .avatar.xs { width: 18px; height: 18px; }
+[data-theme="mistral"] .replies .faces .avatar.xs:not(.user):not(.system), [data-theme="mistral"] .replies .faces .avatar.xs:not(.user):not(.system) > .pat,
+[data-theme="mistral"] .replies .faces .avatar.xs:not(.user):not(.system) > img { border-radius: 50%; }
+[data-theme="mistral"] .replies .when { font: 400 12px/1 var(--sans); color: var(--ink-2); }
+[data-theme="mistral"] .replies .rbadge { background: var(--attention); color: #ffffff; border-radius: 999px; padding: 2px 6px; font: 600 11px/1 var(--sans); }
+[data-theme="mistral"] .rchip { border-radius: 999px; height: 24px; padding: 0 9px; font: 500 12.5px/1 var(--sans); background: var(--bg); border-color: var(--rule); }
+[data-theme="mistral"] .rchip .rc { font: 500 11px var(--sans); color: var(--ink-2); }
+[data-theme="mistral"] .rchip.mine { border-color: var(--ink); background: var(--bg); box-shadow: none; }
+[data-theme="mistral"] .rchip.mine .rc { color: var(--ink); font-weight: 600; }
+[data-theme="mistral"] .rchip.who-open.below { border-bottom-color: var(--bg); }
+[data-theme="mistral"] .rchip.who-open.above { border-top-color: var(--bg); }
+/* the reply pill sits inline under the text, as in the design; only an opened summary becomes a card */
+[data-theme="mistral"] .reply-summary-widget { width: auto; margin-top: 6px; border: 0; background: none; border-radius: 0; font-family: var(--sans); }
+[data-theme="mistral"] .reply-summary-widget:has(.summary-toggle[aria-expanded="true"]) { border: 1px solid var(--rule); border-radius: var(--r); background: var(--bg); margin-top: 8px; padding: 0 12px; }
+[data-theme="mistral"] .reply-summary-header { display: inline-flex; min-height: 0; padding: 0; gap: 6px; }
+[data-theme="mistral"] .reply-summary-widget:has(.summary-toggle[aria-expanded="true"]) .reply-summary-header { display: flex; padding: 6px 0 0; }
+[data-theme="mistral"] #messages .msg .reply-summary-widget:has(.summary-toggle[aria-expanded="true"]) .reply-summary-header > .replies { flex: none; margin: 0; }
+[data-theme="mistral"] .reply-summary-widget:has(.summary-toggle[aria-expanded="true"]) .summary-toggle { margin-left: auto; }
+[data-theme="mistral"] .summary-toggle { height: 28px; padding: 0 10px; border-radius: 14px; background: var(--hover); font: 500 12px/1 var(--sans); color: var(--ink-2); }
+[data-theme="mistral"] .summary-expanded { border-top: 0; padding: 8px 0 12px; }
+[data-theme="mistral"] .summary-meta { font-family: var(--sans); font-size: 12px; }
+[data-theme="mistral"] .summary-info { border-radius: var(--r); border-color: var(--rule); box-shadow: var(--sh2); font-family: var(--sans); }
+
+/* ---- an agent's run: a bordered block, a raised head, one line per step with the tool in mono ---- */
+[data-theme="mistral"] .msg-progress { margin-top: 8px; border-radius: var(--r); border-color: var(--rule); background: var(--bg); font-family: var(--sans); font-size: 13px; }
+[data-theme="mistral"] .msg-progress.stale { border-style: solid; opacity: .8; }
+[data-theme="mistral"] .mp-head { min-height: 32px; padding: 4px 12px; background: var(--hover); font: 600 13px/1.2 var(--sans); gap: 8px; }
+[data-theme="mistral"] .mp-head.open { border-bottom-color: var(--rule); }
+[data-theme="mistral"] .mp-label { font-weight: 600; }
+[data-theme="mistral"] .msg-progress.terminal .mp-label { color: var(--ink-2); font-weight: 500; }
+[data-theme="mistral"] .mp-summary { font: 400 12px/1.2 var(--sans); color: var(--ink-2); }
+[data-theme="mistral"] .mp-badge { border-radius: 4px; background: var(--hover); border-color: var(--rule); font: 600 10px/1.1 var(--sans); letter-spacing: .02em; }
+[data-theme="mistral"] .mp-dot { background: var(--attention); box-shadow: none; }
+[data-theme="mistral"] .mp-done-ico, [data-theme="mistral"] .mp-fail-ico, [data-theme="mistral"] .mp-cancel-ico { border-radius: 50%; font: 700 9px/1 var(--sans); }
+[data-theme="mistral"] .mp-done-ico { background: var(--positive); color: #ffffff; border: 0; }
+[data-theme="mistral"] .mp-fail-ico { background: var(--attention); color: #ffffff; }
+[data-theme="mistral"] .mp-cancel-ico { background: var(--bg); color: var(--ink-3); border: 1px dashed var(--rule-bar); }
+[data-theme="mistral"] .mp-toggle { font-family: var(--sans); font-size: 12px; color: var(--ink-2); }
+[data-theme="mistral"] .mp-steps { padding: 0; }
+[data-theme="mistral"] .mp-step { display: flex; align-items: center; gap: 10px; min-height: 28px; padding: 3px 12px; border-top: 1px solid var(--rule); font-size: 13px; }
+[data-theme="mistral"] .mp-step .ico { width: 14px; color: var(--ink-3); font-family: var(--sans); }
+[data-theme="mistral"] .mp-step.done .ico { color: var(--positive); }
+[data-theme="mistral"] .mp-step.active .ico { color: var(--attention); }
+[data-theme="mistral"] .mp-step .txt { font-family: var(--mono); font-size: 12.5px; font-weight: 500; color: var(--ink); }
+[data-theme="mistral"] .mp-step.done .txt, [data-theme="mistral"] .mp-step.pending .txt { color: var(--ink); font-weight: 500; }
+[data-theme="mistral"] .mp-step .dur { font: 400 12px/1 var(--sans); color: var(--ink-3); margin-left: auto; font-variant-numeric: tabular-nums; }
+
+/* ---- the composer: a raised white field with its own shadow, a black pill to send ---- */
+[data-theme="mistral"] .composer { border-top: 0; padding: 12px 0 16px; }
+[data-theme="mistral"] main > #chat-view > .composer { padding-left: 16px; padding-right: 16px; }
+[data-theme="mistral"] main > #chat-view > .composer > * { max-width: 760px; margin-left: auto; margin-right: auto; }
+[data-theme="mistral"] .cbox { border-radius: 12px; border-color: var(--rule); background: var(--bg); box-shadow: var(--sh1); }
+[data-theme="mistral"] .cbox:focus-within { border-color: var(--ink); }
+[data-theme="mistral"] .cbox.dropping { border-style: dashed; }
+[data-theme="mistral"] .fmt-bar { background: transparent; border-bottom-color: var(--rule); }
+[data-theme="mistral"] .cbox textarea { font-size: 15px; line-height: 24px; padding: 12px 16px 0; font-family: "Geist", var(--sans); }
+[data-theme="mistral"] .cbox .bar { padding: 4px 10px 10px 12px; }
+[data-theme="mistral"] .cbox .bar .tool { width: 30px; height: 30px; border-radius: 6px; color: var(--ink-2); font-family: var(--sans); font-size: 13px; }
+[data-theme="mistral"] .cbox .bar .tool:hover { background: var(--hover); color: var(--ink); }
+[data-theme="mistral"] .cbox .bar .btn { height: 30px; padding: 0 14px; border-radius: 999px; font-size: 13px; font-weight: 500; }
+[data-theme="mistral"] .cbox .bar .left .vsep { background: var(--rule); }
+[data-theme="mistral"] #panel .composer { margin: 0; padding: 12px 16px 16px; border-top: 0; background: var(--bg); box-shadow: none; border-radius: 0; }
+[data-theme="mistral"] #panel-scroll { padding: 0; }
+
+/* ---- the thread pane ---- */
+[data-theme="mistral"] #panel > .topbar { height: 56px; min-height: 56px; padding: 0 12px 0 20px; }
+[data-theme="mistral"] #panel > .topbar h2 { font-size: 16px; }
+[data-theme="mistral"] #panel .msg { grid-template-columns: 32px minmax(0, 1fr); column-gap: 12px; padding: 6px 16px 6px 12px; background: transparent; }
+[data-theme="mistral"] #panel .msg:hover { background: var(--hover); }
+[data-theme="mistral"] #panel .msg.first { padding-top: 12px; }
+[data-theme="mistral"] #panel .msg > .avatar { width: 32px; height: 32px; }
+[data-theme="mistral"] #panel .msg .body { font-size: 14.5px; line-height: 23px; }
+[data-theme="mistral"] #panel .thread-count { margin: 0; padding: 12px 20px 8px; background: transparent; border: 0; font: 600 12px/1 var(--sans); letter-spacing: 0; text-transform: none; color: var(--ink-2); }
+[data-theme="mistral"] #panel .thread-count::after { border-top-color: var(--rule); }
+
+/* ---- Tasks and the other sheets: a 960px card, one line per task ---- */
+[data-theme="mistral"] .tasks-page { max-width: 960px; padding: 24px 32px 32px; }
+[data-theme="mistral"] .tasks-toolbar { gap: 8px; padding-bottom: 16px; border-bottom: 0; align-items: center; }
+[data-theme="mistral"] #tasks-sort { gap: 0; padding: 2px; border: 1px solid var(--rule); border-radius: 8px; background: var(--hover); overflow: hidden; }
+[data-theme="mistral"] #tasks-sort button { border: 0; border-radius: 6px; min-height: 28px; padding: 0 12px; font: 500 13px/1 var(--sans); background: transparent; color: var(--ink-2); }
+[data-theme="mistral"] #tasks-sort button + button { border-left: 0; }
+[data-theme="mistral"] #tasks-sort button.on { background: var(--select); color: var(--select-ink); border-color: transparent; }
+[data-theme="mistral"] .tasks-dm-head { padding: 0 0 12px; border-bottom: 0; font: 500 13px/1 var(--sans); color: var(--ink-2); }
+[data-theme="mistral"] .tasks-dm-head select { flex: 0 1 auto; padding: 5px 28px 5px 10px; font-size: 13px; border-radius: 8px; }
+[data-theme="mistral"] .tasks-row { gap: 14px; padding: 0 16px 0 12px; min-height: 60px; border-bottom: 1px solid var(--rule); border-radius: var(--r); }
+[data-theme="mistral"] #tasks-list { border: 1px solid var(--rule); border-radius: 12px; overflow: hidden; box-shadow: var(--sh1); }
+[data-theme="mistral"] #tasks-list > .tasks-row:last-child { border-bottom: 0; }
+[data-theme="mistral"] #tasks-list > .tasks-row:not(.closed) { background: var(--raised); }
+[data-theme="mistral"] .tasks-row:not(.closed) .tasks-row-title::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 8px; vertical-align: 1px; border: 2px solid var(--attention); border-radius: 50%; }
+[data-theme="mistral"] .tasks-row:not(.closed) .tasks-new-dot { display: none; }
+[data-theme="mistral"] .tasks-row:hover, [data-theme="mistral"] .tasks-row.touch-dragging { background: var(--hover); }
+[data-theme="mistral"] .tasks-row-open:hover .tasks-row-title { text-decoration: none; }
+[data-theme="mistral"] .tasks-row-title { font-size: 15px; line-height: 22px; font-weight: 500; letter-spacing: -.005em; }
+[data-theme="mistral"] .tasks-row.closed .tasks-row-title { color: var(--ink-3); }
+[data-theme="mistral"] .tasks-row-meta { gap: 6px; margin-top: 1px; font: 400 12px/18px var(--sans); color: var(--ink-2); }
+[data-theme="mistral"] .tasks-row-mark { width: 18px; height: 18px; margin-right: 0; color: var(--positive); }
+[data-theme="mistral"] .tasks-row-mark svg { width: 18px; height: 18px; stroke-width: 1.4; }
+[data-theme="mistral"] .tasks-row:not(.closed) .tasks-row-mark { color: var(--attention); }
+[data-theme="mistral"] .tasks-new-dot { width: 8px; height: 8px; background: var(--attention); margin: 0 6px 1px 0; }
+[data-theme="mistral"] .tasks-icon { width: 28px; height: 28px; border-radius: 6px; border-color: transparent; color: var(--ink-2); background: transparent; }
+[data-theme="mistral"] .tasks-icon:hover { color: var(--ink); border-color: var(--rule); background: var(--hover); }
+[data-theme="mistral"] .tasks-summary { margin-top: 14px; font: 400 12px/1 var(--sans); color: var(--ink-2); gap: 8px; }
+[data-theme="mistral"] .tasks-summary input { accent-color: var(--ink); }
+[data-theme="mistral"] .tasks-source { border-radius: var(--r); border-color: var(--rule); margin: 12px 0; }
+[data-theme="mistral"] .tasks-description { font-size: 15px; line-height: 24px; }
+[data-theme="mistral"] .tasks-answer-area { border-top-color: var(--rule); }
+[data-theme="mistral"] .card { border-color: var(--rule); box-shadow: var(--sh1); }
+[data-theme="mistral"] .tiles { border-radius: var(--r); overflow: hidden; }
+[data-theme="mistral"] .tile .num { font-weight: 600; letter-spacing: -.02em; }
+
+/* ---- line limit: the column already is one; the thread keeps its own width ---- */
+[data-theme="mistral"] .avatar .corners rect { stroke: var(--ink); }
+[data-theme="mistral"] .listen-table .flag { border-radius: 4px; font: 600 10.5px var(--sans); letter-spacing: .02em; text-transform: none; }
+[data-theme="mistral"] .who-pop .person:hover, [data-theme="mistral"] .who-pop .person:focus-visible { border-radius: 6px; }
+
+[data-theme="mistral"] #panel .msg.thread-root { background: color-mix(in srgb, var(--mark) 12%, var(--bg)); box-shadow: inset 3px 0 0 var(--mark); border-radius: 0 var(--r) var(--r) 0; }
+[data-theme="mistral"] .thread-root-label { font-family: var(--sans); letter-spacing: 0; text-transform: none; color: var(--ink-2); }
+[data-theme="mistral"] .thread-context { background: var(--bg); }
+[data-theme="mistral"] .needs-card { box-shadow: var(--sh1); }
+[data-theme="mistral"] .needs-card.permission { background: color-mix(in srgb, var(--mark) 7%, var(--bg)); }
+[data-theme="mistral"] .needs-tabs { background: var(--hover); }
+[data-theme="mistral"] #needs-you-nav .count:not(.soft) { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--attention); color: #fff; font: 600 11px/18px var(--sans); text-align: center; }
+[data-theme="mistral"] .mp-wait-ico { border-color: var(--attention); color: var(--attention); }
+[data-theme="mistral"] .mp-badge-wait { color: var(--attention); border-color: var(--attention); }
+
+/* ---- narrow screens & touch ---- */
+@media (max-width: 1100px) {
+  [data-theme="mistral"] #app.with-panel { grid-template-columns: 240px minmax(0, 1fr); }
+}
+@media (max-width: 720px) {
+  [data-theme="mistral"] #app, [data-theme="mistral"] #app.with-panel { grid-template-columns: minmax(0, 1fr); }
+  [data-theme="mistral"] #app { padding-bottom: calc(58px + env(safe-area-inset-bottom)); }
+  [data-theme="mistral"] #app.nav { padding-bottom: 0; }
+  [data-theme="mistral"] #mobile-nav { position: absolute; inset: auto 0 0; z-index: 7; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); height: calc(58px + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); border-top: 1px solid var(--rule); background: var(--bg); }
+  [data-theme="mistral"] #app.nav #mobile-nav { display: none; }
+  [data-theme="mistral"] #app.nav aside { bottom: 0; }
+  [data-theme="mistral"] #mobile-nav button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border: 0; background: none; color: var(--ink-2); font: 500 10px/1.2 var(--sans); }
+  [data-theme="mistral"] #mobile-nav button[aria-current="page"] { color: var(--ink); }
+  [data-theme="mistral"] #mobile-nav button[aria-current="page"] .glyph { background: var(--mark); color: var(--mark-ink); }
+  [data-theme="mistral"] #mobile-nav .glyph { display: grid; place-items: center; width: 30px; height: 22px; border-radius: 6px; font-size: 15px; }
+  [data-theme="mistral"] #mobile-nav .count { position: absolute; top: 3px; left: calc(50% + 5px); min-width: 15px; height: 15px; padding: 0 4px; border-radius: 8px; background: var(--attention); color: #fff; font: 600 9px/15px var(--sans); }
+  [data-theme="mistral"] aside { bottom: calc(58px + env(safe-area-inset-bottom)); }
+  [data-theme="mistral"] #panel { bottom: calc(58px + env(safe-area-inset-bottom)); }
+  [data-theme="mistral"] .needs-page { padding-bottom: 28px; }
+  [data-theme="mistral"] .needs-card { box-shadow: none; }
+  [data-theme="mistral"] #messages { padding: 0 8px; }
+  [data-theme="mistral"] .msg { padding: 6px 10px 6px 6px; }
+  [data-theme="mistral"] main > #chat-view > .composer { padding-left: 8px; padding-right: 8px; }
+  [data-theme="mistral"] .topbar { padding: 0 10px 0 14px; gap: 8px; }
+  [data-theme="mistral"] .topbar h2 { font-size: 18px; }
+  [data-theme="mistral"] #panel .msg { padding: 6px 12px 6px 8px; }
+}
+@media (pointer: coarse) and (max-height: 640px) {
+  [data-theme="mistral"] .brand, [data-theme="mistral"] .topbar { height: 40px; min-height: 40px; }
+}
+html[data-kbd="1"][data-theme="mistral"] .topbar { height: 36px; min-height: 36px; }
+html[data-kbd="1"][data-theme="mistral"] .composer, html[data-kbd="1"][data-theme="mistral"] #panel .composer { padding: 4px 8px; }
+
 /* ---- live message progress widget (aligned with message text in feed and thread) ---- */
 .msg-progress { margin-top: 8px; border: 1px solid var(--rule-2); border-radius: 4px; background: var(--panel); overflow: hidden; font-size: 13px; color: var(--ink); }
 .msg-progress.stale { border-style: dashed; }
@@ -3622,6 +4037,7 @@ try { applyScheme(localStorage.getItem("msgboard:scheme")); } catch {}
     <div class="brand"><b>msgboard</b><button id="welcome-open" type="button" title="Welcome guide" aria-label="Welcome guide" aria-haspopup="dialog"><svg class="gear" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M6.2 6.1a1.8 1.8 0 1 1 2.7 1.6c-.6.4-.9.7-.9 1.4M8 10.8v1"/></svg></button><button class="hidden" id="analytics-open" title="Analytics" aria-label="Analytics"><svg class="gear" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 14h12M4.5 11.5V8M8 11.5V3.5M11.5 11.5V6"/></svg></button><button class="hidden" id="settings-open" title="Settings" aria-label="Settings"><svg class="gear" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4"/><circle cx="8" cy="8" r="4.6"/></svg></button></div>
     <div class="search-box"><input id="search-input" type="search" placeholder="Search" title="Ctrl/⌘ K opens the full search" aria-label="Search" autocomplete="off" spellcheck="false"></div>
     <div class="nav-scroll">
+      <ul class="navlist" id="needs-you-nav"><li><button id="needs-you-open"><span class="glyph"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8a4.4 4.4 0 0 0-4.4 4.4c0 3.3-1.2 4.1-1.2 4.1h11.2s-1.2-.8-1.2-4.1A4.4 4.4 0 0 0 8 1.8ZM6.4 12.6a1.8 1.8 0 0 0 3.2 0"/></svg></span><span class="name">Needs you</span><span class="count hidden" id="needs-you-count"></span></button></li></ul>
       <ul class="navlist" id="threads-nav"><li><button id="threads-open"><span class="glyph"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2.5h10v7H7l-3 2v-2H2zM7 11.5h3l3 2v-2h1V6"/></svg></span><span class="name">Threads</span><span class="count hidden" id="threads-unread"></span></button></li></ul>
       <ul class="navlist hidden" id="tasks-nav"><li><button id="tasks-open"><span class="glyph"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6.5 3h8M6.5 8h8M6.5 13h8"/><rect x="1.5" y="1.7" width="2.6" height="2.6"/><rect x="1.5" y="6.7" width="2.6" height="2.6"/><rect x="1.5" y="11.7" width="2.6" height="2.6"/></svg></span><span class="name">Tasks</span></button></li></ul>
       <ul class="navlist" id="activity-list"><li><button id="activity-open"><span class="glyph"><svg class="lock" viewBox="0 0 10 11" aria-hidden="true"><path d="M2 8 V5 a3 3 0 0 1 6 0 V8 H2 Z M4 9.5 h2"/></svg></span><span class="name">Activity</span></button></li></ul>
@@ -3663,11 +4079,18 @@ try { applyScheme(localStorage.getItem("msgboard:scheme")); } catch {}
     <div id="chat-view" style="display:contents">
       <div class="scroll" id="scroll"><div id="messages"></div></div>
       <button class="new-below hidden" id="new-below" type="button"></button>
+      <div id="channel-attention" class="channel-attention hidden" role="status"></div>
       <div class="composer" id="composer"></div>
+      <div class="thread-context hidden" id="thread-context">
+        <span class="thread-context-label">Replying in <b id="thread-context-title"></b></span>
+        <button type="button" class="linkish" id="thread-context-reply">Reply in thread</button>
+        <button type="button" class="linkish" id="thread-context-new">New channel message</button>
+      </div>
     </div>
     <div id="unfurl-notice" class="unfurl-notice" role="status" aria-live="polite"></div>
     <div id="settings" class="hidden"></div>
     <div id="activity" class="scroll hidden" style="padding:0"></div>
+    <div id="needs-you" class="scroll hidden" aria-label="Needs you"></div>
     <div id="search" class="scroll hidden"></div>
     <div id="browse" class="scroll hidden"></div>
     <div id="analytics" class="scroll hidden"></div>
@@ -3693,6 +4116,12 @@ try { applyScheme(localStorage.getItem("msgboard:scheme")); } catch {}
     <div class="scroll" id="panel-scroll"></div>
     <div class="composer hidden" id="panel-composer"></div>
   </section>
+  <nav id="mobile-nav" class="hidden" aria-label="Board navigation">
+    <button type="button" data-mobile-nav="channels"><span class="glyph">≡</span><span>Channels</span></button>
+    <button type="button" data-mobile-nav="needs-you"><span class="glyph">◉</span><span>Needs you</span><span class="count hidden" id="mobile-needs-you-count"></span></button>
+    <button type="button" data-mobile-nav="tasks"><span class="glyph">☑</span><span>Tasks</span></button>
+    <button type="button" data-mobile-nav="activity"><span class="glyph">@</span><span>Activity</span></button>
+  </nav>
 </div>
 
 <div id="viewer" class="hidden" tabindex="-1" role="dialog" aria-modal="true" aria-label="Attachment preview">
@@ -4446,6 +4875,8 @@ async function refreshPresence() {
     const st = presenceState(pr);
     el.dataset.p = st.p; el.title = `${el.dataset.name} · ${st.text}`;
   });
+  paintAttention();
+  if (state.view === "needs-you") renderNeedsYou();
 }
 const pictures = new Map();
 // Inline images, once loaded, are remembered with their size: every re-render of a feed puts them back at full
@@ -4994,6 +5425,7 @@ async function boot(afterSignIn = false) {
   state.settingsSort = {};
   resetPinnedThreads();
   tasksState.unread = 0; tasksState.openCount = 0;
+  Object.assign(attentionState, { permissions: [], resolved: [], unread: [], loaded: false, loading: false, archivedRequested: false, error: "", request: ++attentionState.request });
   browseJoins.clear();
   renderMe();
   applyTabColor(state.me.prefs && state.me.prefs.tab_color);
@@ -5009,7 +5441,8 @@ async function boot(afterSignIn = false) {
   $("private-preference").classList.toggle("hidden", !can("manage"));
   $("show-private").checked = !!(state.me.prefs && state.me.prefs.show_private);
   await Promise.all([refreshChannels(), renderLibs]);
-  initNotify(); refreshTasksBadge();
+  initNotify(); refreshTasksBadge(); paintAttention();
+  if (location.hash === "#needs-you" && state.me.identity_type === "user") return openNeedsYou();
   if (location.hash === "#settings") return openSettings();
   if (location.hash === "#activity") return openActivity();
   if (location.hash === "#threads/") return openPinnedThreads();
@@ -5038,6 +5471,7 @@ async function boot(afterSignIn = false) {
   if (showWelcome) openWelcome();
   if (amPendingDm !== null) { const pid = amPendingDm; amPendingDm = null; amNavigateToAgent(pid); }
   if (!refreshTimer) { refreshTimer = setInterval(refreshChannels, 10000); setInterval(refreshPresence, 30000); refreshPresence(); }
+  if (!attentionState.timer) attentionState.timer = setInterval(() => loadAttention({ archived: state.view === "needs-you" && attentionState.tab === "resolved" }), 15000);
 }
 function renderMe() {
   $("me-name").textContent = nameOf(state.me);
@@ -5283,10 +5717,12 @@ const THEMES = [
   { id: "grid", name: "Grid", hint: "Hard black seams, a time spine, the open thread in a frame", color: "green" },
   { id: "ruled", name: "Ruled", hint: "Flat white, one heavy rule under every header and above every foot", color: "rust" },
   { id: "cards", name: "Cards", hint: "Three sheets on a grey ground, every post a card", color: "ink" },
+  { id: "mistral", name: "Mistral", hint: "Black and white with a highlighter: a 760px column, agent runs as step lists", color: "ink" },
 ];
 const THEME_COLORS = [["ink", "#141413", "#e8ebe6"], ["green", "#17694f", "#7ee0a1"], ["blue", "#1b4fd8", "#8ab4ff"],
   ["rust", "#b4441a", "#f0a070"], ["violet", "#5b3fd0", "#b8a6ff"], ["amber", "#8a6400", "#e6c36a"]];
 const themeOf = (prefs) => THEMES.find((t) => t.id && t.id === (prefs && prefs.theme)) || THEMES[0];
+const isMistral = () => document.documentElement.dataset.theme === "mistral";
 const themeColorOf = (prefs, theme) => (theme.id && ((prefs && prefs.theme_colors && prefs.theme_colors[theme.id]) || theme.color)) || "";
 function applyTheme(prefs) {
   const theme = themeOf(prefs), color = themeColorOf(prefs, theme), root = document.documentElement;
@@ -5294,6 +5730,7 @@ function applyTheme(prefs) {
   else { delete root.dataset.theme; delete root.dataset.accent; store.del("theme"); store.del("theme-color"); }
   if (theme.id && prefs && prefs.line_limit) { root.dataset.lineLimit = ""; store.set("line-limit", "1"); }
   else { delete root.dataset.lineLimit; store.del("line-limit"); }
+  refreshRedesign();
   markScrollingCode(document);
 }
 const SCHEMES = [["", "System"], ["light", "Light"], ["dark", "Dark"]];
@@ -6339,6 +6776,7 @@ function renderChannels() {
   noteFront();   // the channel on screen may have changed
   $("settings-open").classList.toggle("on", state.view === "settings");
   amReportChrome();
+  paintAttention();
   $("tasks-open").classList.toggle("active", state.view === "tasks"); tasksPaintBadge();
   $("threads-open").classList.toggle("active", state.view === "threads");
   $("browse-open").classList.toggle("active", state.view === "browse");
@@ -6438,7 +6876,7 @@ async function browseJoin(id) {
   }
 }
 function openBrowse() {
-  leaveTasks(); state.view = "browse"; channelNavigation++;
+  leaveTasks(); leaveNeedsYou(); state.view = "browse"; channelNavigation++;
   if (state.poll) state.poll.abort();
   state.current = null; closePanel(); renderChannels(); closeInfo();
   $("app").classList.remove("nav");
@@ -6480,6 +6918,9 @@ function activityRead(cid, seq, threadId = null) {
     res.messages.forEach((m) => { if (covered(m)) m.unread = false; });
     if (res.unread) res.unread = res.unread.filter((m) => !covered(m));
   }
+  const before = attentionState.unread.length;
+  attentionState.unread = attentionState.unread.filter((m) => !(m.channel.id === cid && m.seq <= seq && (threadId ? m.thread_id === threadId : !m.thread_id)));
+  if (before !== attentionState.unread.length) { paintAttention(); if (state.view === "needs-you") renderNeedsYou(); }
   if (state.view !== "activity") { activityLoads++; return; }
   if (res) renderActivity();
   loadActivity();
@@ -6512,7 +6953,9 @@ function updateMeta(live) {
 function showChat() {
   leaveBrowse();
   leaveTasks();
+  leaveNeedsYou();
   state.view = "chat";
+  updateThreadContext(null);
   $("settings").classList.add("hidden"); $("activity").classList.add("hidden"); $("search").classList.add("hidden"); leaveAnalytics(); $("chat-view").style.display = "contents";
 }
 function renderCurrentChannelHeader() {
@@ -8194,6 +8637,7 @@ function messageHTML(m, first, { inThread = false, rootId = null, showChannel = 
   let h = first ? avatar(m.sender) : `<div class="gutter">${fmtClock(m.created_at)}${importedHTML(m, true)}</div>`;
   h += `<div class="content">`;
   if (m.pinned) h += `<div class="pin-label">📌 Pinned${m.pinned.by ? " by " + esc(displayNameOf(m.pinned.by)) : ""} · ${esc(fmtDay(m.pinned.at))}</div>`;
+  if (inThread && rootId === m.id) h += `<div class="thread-root-label">Thread context</div>`;
   if (first) h += `<div class="head${inactive ? " inactive-head" : ""}"><span class="name${inactive ? " inactive-name" : ""}" data-profile="${m.sender.id}">${esc(displayNameOf(m.sender))}</span><span class="label">${kindLabel(m.sender)}</span><span class="head-meta"><span class="time">${fmtTime(m.created_at)}</span><span class="seq" title="Message ${m.id} (#${m.seq} in this channel)">#${m.id}</span></span>${importedHTML(m, false)}${showChannel ? `<span class="threads-channel">${esc(channelTitle(messageChannel(m) || m.channel))}</span>` : ""}</div>`;
   if (!inThread) h += spinHeading(m);
   const parent = m.spun_off_from && state.channels.some((c) => c.id === m.spun_off_from.channel_id) ? m.spun_off_from : null;
@@ -8266,6 +8710,7 @@ function renderList(container, list, opts = {}) {
     const grouped = prev && prev.sender.id === m.sender.id && m.created_at - prev.created_at < 300 && !(showInlineSummaryWidget(prev) && !opts.inThread);
     const el = document.createElement("div");
     el.className = "msg k-" + kindLabel(m.sender) + (m.sender.id === state.me.id ? " mine" : "") + (grouped ? "" : " first") + (m.pinned ? " pinned" : "") + (state.panel && state.panel.type === "thread" && state.panel.root.id === m.id && !opts.inThread ? " open-thread" : "") +
+      (opts.inThread && opts.rootId === m.id ? " thread-root" : "") +
       ((m.mentions || []).some((x) => x.id === state.me.id) ? " for-me" : "");
     el.dataset.mid = m.id;
     el.innerHTML = messageHTML(m, !grouped, opts);
@@ -9441,6 +9886,7 @@ function leaveTasks() {
 async function openTasks(itemId = null) {
   if (!state.me || state.me.identity_type !== "user") return;
   leaveBrowse();
+  leaveNeedsYou();
   const entering = state.view !== "tasks";
   if (!refreshTimer) { refreshTimer = setInterval(refreshChannels, 10000); setInterval(refreshPresence, 30000); refreshPresence(); }
   state.view = "tasks";
@@ -9800,7 +10246,7 @@ function tasksUpdateItem(item, initial = false) {
       canSend: () => open.item.state === "open" && !open.item.destination_unavailable && !(open.item.channel && open.item.channel.archived),
       prepareSend: (payload) => ({ action: "answer", version: open.item.version, body: payload.body, option_ids: [...open.choices] }),
       sendMessage: (payload, key) => api("POST", `/tasks/items/${encodeURIComponent(item.id)}/actions`, { body: payload, headers: { "Idempotency-Key": key } }),
-      onSent: () => { store.del(tasksChoiceKey(item.id)); if (q.open === open) tasksCloseItem(); if (state.view === "tasks") { tasksRefresh(); tasksRefreshDm(); } else refreshTasksBadge(); },
+      onSent: () => { store.del(tasksChoiceKey(item.id)); if (q.open === open) tasksCloseItem(); if (state.view === "tasks") { tasksRefresh(); tasksRefreshDm(); } else refreshTasksBadge(); loadAttention({ archived: attentionState.tab === "resolved" }); },
       onSendError: (err) => { if (q.open === open) tasksError(err.status === 409 ? "This item changed. Your draft is kept. Review the refreshed item before sending again." : err, true); tasksRefresh(); },
     });
   }
@@ -9853,6 +10299,7 @@ async function tasksFinish(id, action) {
     }
     if (q.open && q.open.item.id === item.id) tasksCloseItem();
     $("tasks-error").classList.add("hidden"); if (state.view === "tasks") await tasksRefresh(); else refreshTasksBadge();
+    loadAttention({ archived: attentionState.tab === "resolved" });
   } catch (e) {
     tasksError(e.status === 409 ? "This item changed. It has been refreshed; review it and try again." : e, !!q.open && q.open.item.id === item.id);
     await tasksRefresh();
@@ -10947,7 +11394,14 @@ function preserveFeedPosition(change) {
   change();
   if (active) { if (bottom) setScrollTopAuto(sc, sc.scrollHeight); else restore(); }
 }
+function updateThreadContext(root = null) {
+  const on = !!(isMistral() && root && state.view === "chat" && state.current);
+  $("thread-context").classList.toggle("hidden", !on);
+  $("app").classList.toggle("thread-focused", on);
+  if (on) $("thread-context-title").textContent = state.current.kind === "dm" ? channelTitle(state.current) : "#" + state.current.name;
+}
 function openPanel(kind, title, sub) {
+  updateThreadContext(kind === "thread" ? state.panel?.root : null);
   preserveFeedPosition(() => {
     $("panel").classList.remove("hidden");
     $("app").classList.add("with-panel");
@@ -10966,6 +11420,7 @@ function openPanel(kind, title, sub) {
 }
 function closePanel() {
   clearTimeout(summaryTimer);
+  updateThreadContext(null);
   amNotifyProfile(null);
   $("ch-doc").classList.remove("on"); $("ch-pins").classList.remove("on");
   state.panel = null; state.thread = [];
@@ -10981,6 +11436,13 @@ function mountThreadComposer(root, autofocus = true) {
     placeholder: "Reply…", replyTo: () => root.id, autofocus,
   });
 }
+$("thread-context-reply").onclick = () => {
+  $("panel-composer").querySelector("textarea")?.focus();
+};
+$("thread-context-new").onclick = () => {
+  $("app").classList.remove("thread-focused");
+  $("composer").querySelector("textarea")?.focus();
+};
 async function openThread(rootId, revealId = null) {
   clearTimeout(summaryTimer);
   const root = state.byId.get(rootId), c = messageChannel(root);
@@ -11163,6 +11625,12 @@ function fmtAgoShort(ts) {
   if (m < 60) return `${m}m ago`;
   return `${Math.floor(m / 60)}h ago`;
 }
+function progressPhase(m) {
+  const p = m?.progress;
+  if (!p) return "";
+  if (isMistral() && p.state === "running" && attentionState.permissions.some((item) => item.anchor_id === m.id)) return "waiting";
+  return p.state;
+}
 function progressIsStale(p) {
   if (!p || p.state !== "running") return false;
   const age = Date.now() / 1000 - (p.updated_at || p.started_at || 0);
@@ -11193,7 +11661,8 @@ function progressPercent(p) {
 function progressIsOpen(m) {
   const p = m?.progress;
   if (!p) return false;
-  return p.state === "running" ? !progressCollapsed.has(m.id) : progressExpanded.has(m.id);
+  const phase = progressPhase(m);
+  return phase === "waiting" || phase === "running" ? !progressCollapsed.has(m.id) : progressExpanded.has(m.id);
 }
 function progressUpdatedText(p, stale) {
   if (stale) return `no update for ${fmtAgoShort(p.updated_at).replace(" ago", "")}`;
@@ -11227,9 +11696,9 @@ function progressSummaryText(p) {
 function progressHTML(m, where = "feed") {
   const p = m.progress;
   if (!p) return "";
-  const running = p.state === "running", done = p.state === "done", failed = p.state === "failed", cancelled = p.state === "cancelled";
-  const stale = progressIsStale(p), open = progressIsOpen(m);
-  const label = p.label || (done ? "Done" : failed ? "Failed" : cancelled ? "Cancelled" : "Working");
+  const phase = progressPhase(m), running = phase === "running", waiting = phase === "waiting", done = phase === "done", failed = phase === "failed", cancelled = phase === "cancelled";
+  const stale = !waiting && progressIsStale(p), open = progressIsOpen(m);
+  const label = waiting ? "Waiting for permission" : p.label || (done ? "Done" : failed ? "Failed" : cancelled ? "Cancelled" : "Working");
   const summary = progressSummaryText(p);
   const pct = progressPercent(p);
   const hasBar = pct !== null;
@@ -11237,8 +11706,10 @@ function progressHTML(m, where = "feed") {
   const icon = done ? '<span class="mp-done-ico" aria-hidden="true">✓</span>'
     : failed ? '<span class="mp-fail-ico" aria-hidden="true">×</span>'
     : cancelled ? '<span class="mp-cancel-ico" aria-hidden="true">–</span>'
+    : waiting ? '<span class="mp-wait-ico" aria-hidden="true">Ⅱ</span>'
     : '<span class="mp-dot" aria-hidden="true"></span>';
   const badge = stale ? `<span class="mp-badge mp-badge-stale">Stale · ${esc(fmtAgoShort(p.updated_at).replace(" ago", ""))}</span>`
+    : waiting ? '<span class="mp-badge mp-badge-wait">Waiting</span>'
     : done ? '<span class="mp-badge mp-badge-done">Done</span>'
     : failed ? '<span class="mp-badge mp-badge-fail">Failed</span>'
     : cancelled ? '<span class="mp-badge mp-badge-cancel">Cancelled</span>'
@@ -11277,10 +11748,14 @@ function progressHTML(m, where = "feed") {
       leftHtml = `<span class="mp-eta">${esc(rem > 0 ? fmtEta(rem) : "past estimate")}</span>`;
     }
     const updText = progressUpdatedText(p, stale);
+    if (waiting) {
+      const task = attentionState.permissions.find((item) => item.anchor_id === m.id);
+      if (task) inner += `<div><button type="button" class="btn ghost small" data-waiting-task="${task.id}">Review permission request</button></div>`;
+    }
     inner += `<div class="mp-foot">${leftHtml}<span class="upd">${esc(updText)}</span></div>`;
     body = `<div class="mp-body" id="${bodyId}">${inner}</div>`;
   }
-  const cls = `msg-progress${stale ? " stale" : ""}${running ? "" : " terminal"}${failed ? " failed" : ""}${done ? " done" : ""}${cancelled ? " cancelled" : ""}`;
+  const cls = `msg-progress${waiting ? " waiting" : ""}${stale ? " stale" : ""}${running ? "" : " terminal"}${failed ? " failed" : ""}${done ? " done" : ""}${cancelled ? " cancelled" : ""}`;
   return `<section class="${cls}" data-msg-progress="${m.id}" data-progress-where="${where}"${running ? " data-progress-running" : ""} aria-label="Message progress">` +
     `<div class="mp-head${open ? " open" : ""}">${icon}<span class="mp-label">${esc(label)}</span>${summary ? `<span class="mp-summary">${esc(summary)}</span>` : ""}${badge}` +
     `<button type="button" class="mp-toggle" data-progress-toggle="${m.id}" aria-expanded="${open}"${open ? ` aria-controls="${bodyId}"` : ""}>Progress ${summaryCaretHTML()}</button></div>${body}</section>`;
@@ -11306,7 +11781,7 @@ function repaintProgressNodes(mid) {
 }
 function tickProgressNode(node, m) {
   const p = m?.progress;
-  if (!p || p.state !== "running") return;
+  if (!p || progressPhase(m) !== "running") return;
   const stale = progressIsStale(p);
   node.classList.toggle("stale", stale);
   const head = node.querySelector(".mp-head");
@@ -11365,13 +11840,16 @@ function bindProgressWidgets(container) {
       event.stopPropagation();
       const mid = Number(btn.dataset.progressToggle);
       const m = state.byId.get(mid);
-      if (m?.progress?.state === "running") {
+      if (progressPhase(m) === "running") {
         if (progressCollapsed.has(mid)) progressCollapsed.delete(mid); else progressCollapsed.add(mid);
       } else {
         if (progressExpanded.has(mid)) progressExpanded.delete(mid); else progressExpanded.add(mid);
       }
       repaintProgressNodes(mid);
     };
+  });
+  container.querySelectorAll("[data-waiting-task]").forEach((btn) => {
+    btn.onclick = (event) => { event.stopPropagation(); openTasks(btn.dataset.waitingTask); };
   });
   container.querySelectorAll("[data-progress-log-toggle]").forEach((btn) => {
     btn.onclick = (event) => {
@@ -11748,7 +12226,7 @@ function internalHash(href) {
   let h; try { h = decodeURIComponent(u.hash.slice(1)); } catch { return null; }
   h = h.replace(/^queue(?=\/|$)/, "tasks"); // pre-release links
   if (h.startsWith("msg/")) return parseSafeMsgId(h.slice(4)) !== null ? h : null;
-  return h === "threads/" || h === "browse/" || /^(file|tasks)\/[\w-]+$/.test(h) || /^(settings|activity|search|analytics|tasks)$/.test(h) || state.chanIndex.has(h.toLowerCase()) ? h : null;
+  return h === "threads/" || h === "browse/" || h === "needs-you" || /^(file|tasks)\/[\w-]+$/.test(h) || /^(settings|activity|search|analytics|tasks)$/.test(h) || state.chanIndex.has(h.toLowerCase()) ? h : null;
 }
 async function routeHash(h) {
   try { h = decodeURIComponent((h || "").replace(/^#/, "")); } catch { return false; }
@@ -11780,6 +12258,7 @@ async function routeHash(h) {
   if ((m = /^file\/([\w-]+)$/.exec(h))) { openViewer([m[1]], 0); return true; }
   if (h === "settings") { openSettings(); return true; }
   if (h === "activity") { openActivity(); return true; }
+  if (h === "needs-you") { openNeedsYou(); return true; }
   if (h === "threads/") { openPinnedThreads(); return true; }
   if (h === "browse/") { openBrowse(); return true; }
   if (h === "tasks" || (m = /^tasks\/([\w-]+)$/.exec(h))) { openTasks(m ? m[1] : null); return true; }
@@ -12288,6 +12767,7 @@ async function openProfile(id) {
   const canTrustToggle = state.me.identity_type === "user" && !self && p.identity_type === "user"
     && effectivePingTrustMode() === "trusted" && ((!p.disabled && !p.imported) || p.trusted_by_me);
   const canListenToggle = owner && p.identity_type !== "user";
+  const canPermissionsToggle = state.me.identity_type === "user" && (admin || owner) && p.identity_type === "agent";
   const statusFact = p.suspended ? `<dt>Status</dt><dd>Suspended — sign-in blocked until unsuspended</dd>`
     : p.imported ? ""
     : p.disabled ? `<dt>Status</dt><dd>Deactivated — sign-in blocked; existing tokens work again if reactivated</dd>`
@@ -12338,6 +12818,15 @@ async function openProfile(id) {
         <button type="button" class="info-tip-btn" id="prof-listen-info" aria-label="About Listen to everyone" aria-expanded="false" aria-describedby="prof-listen-tip">i</button>
         <span class="info-tip-pop" id="prof-listen-tip" role="tooltip">Allow anyone on this board to ping this agent, even when your trust rules are on.</span>
       </span>
+    </div>` : ""}
+    ${canPermissionsToggle ? `<div class="agent-listen-row agent-permissions-row">
+      <label class="agent-listen-label" for="prof-tool-permissions">Tool permissions</label>
+      <select id="prof-tool-permissions" aria-label="Tool permissions for ${esc(nameOf(p))}">
+        <option value="ask" ${p.auto_approve_tools ? "" : "selected"}>Ask</option>
+        <option value="auto" ${p.auto_approve_tools ? "selected" : ""}>Auto</option>
+      </select>
+      <span class="small">Auto runs tools without asking. Changes apply on the next turn.</span>
+      <span class="small" id="prof-permissions-note" role="status"></span>
     </div>` : ""}
     ${p.agents && p.agents.length ? `<div class="section"><span class="label">Agents</span>${p.agents.map((a) => `<div class="person">${avatar(a, "sm")}<span class="pname link" data-profile="${a.id}">${esc(nameOf(a))}<small>${esc(kindLabel(a))}</small></span></div>`).join("")}</div>` : ""}
     <div class="section"><span class="label">Messages</span><span class="stat">${msgs.count.toLocaleString()}</span><span class="stat-note">in conversations you can see</span></div>
@@ -12397,6 +12886,22 @@ async function openProfile(id) {
     wrap.addEventListener("mouseleave", () => wrap.classList.remove("dismissed"));
     info.addEventListener("focus", () => wrap.classList.remove("dismissed"));
     info.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); closeTip(true); } });
+  }
+  if ($("prof-tool-permissions")) {
+    const select = $("prof-tool-permissions"), note = $("prof-permissions-note");
+    select.onchange = async () => {
+      const want = select.value === "auto", previous = p.auto_approve_tools;
+      select.disabled = true; note.textContent = "";
+      try {
+        const updated = await api("PATCH", `/principals/${p.id}`, { body: { auto_approve_tools: want } });
+        p.auto_approve_tools = !!updated.auto_approve_tools;
+        applyIdentityChange(p.id, { auto_approve_tools: p.auto_approve_tools });
+        note.textContent = "Saved. The runner will apply it on the next turn.";
+      } catch (e) {
+        select.value = previous ? "auto" : "ask";
+        note.textContent = e.message;
+      } finally { if (select.isConnected) select.disabled = false; }
+    };
   }
   if ($("name-edit")) {
     const form = $("name-form"), input = $("name-input"), row = $("name-row");
@@ -12619,10 +13124,185 @@ function drawActivity(host, days) {
 }
 
 
+// ------------------------------------------------------------------ needs you
+// Permission requests are ordinary owner tasks created by the runner. Their stable key and
+// anchor let this queue show the decision beside the exact run that is waiting for it.
+const attentionState = { permissions: [], resolved: [], unread: [], loaded: false, loading: false, archivedRequested: false, error: "", request: 0, tab: "open", timer: null };
+const isPermissionTask = (item) => String(item.key || "").includes("-permission-");
+const capCount = (n) => n > 99 ? "99+" : String(n);
+function refreshRedesign() {
+  paintAttention();
+  updateThreadContext(state.panel?.type === "thread" ? state.panel.root : null);
+  for (const m of state.byId.values()) if (m.progress) repaintProgressNodes(m.id);
+  if (isMistral() && state.me?.identity_type === "user") loadAttention();
+}
+function stalledAgents() {
+  return [...state.presence.entries()].map(([id, presence]) => ({ id, presence, status: presenceState(presence) }))
+    .filter((a) => a.status.p === "stuck");
+}
+function cachedRuns(status) {
+  const seen = new Set();
+  return [...state.byId.values(), ...pinnedState.items].filter((m) => {
+    if (!m?.progress || m.progress.state !== status || seen.has(m.id)) return false;
+    seen.add(m.id); return true;
+  }).sort((a, b) => (b.progress.updated_at || 0) - (a.progress.updated_at || 0));
+}
+function attentionCount() {
+  if (!isMistral()) return 0;
+  return attentionState.permissions.length + attentionState.unread.length + stalledAgents().length + cachedRuns("failed").length;
+}
+function paintAttention() {
+  const count = attentionCount(), label = count ? capCount(count) : "";
+  for (const id of ["needs-you-count", "mobile-needs-you-count"]) {
+    const el = $(id); el.textContent = label; el.classList.toggle("hidden", !count);
+  }
+  $("needs-you-open").classList.toggle("unread", !!count);
+  $("needs-you-open").setAttribute("aria-label", count ? `Needs you, ${count} open` : "Needs you, nothing open");
+  $("needs-you-open").classList.toggle("active", state.view === "needs-you");
+  $("mobile-nav").classList.toggle("hidden", state.me?.identity_type !== "user");
+  $("mobile-nav").querySelectorAll("[data-mobile-nav]").forEach((b) => {
+    const view = b.dataset.mobileNav === "channels" ? "chat" : b.dataset.mobileNav;
+    if (view === state.view) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+  });
+  paintChannelAttention();
+}
+function paintChannelAttention() {
+  const box = $("channel-attention"), c = state.current;
+  if (!c || state.view !== "chat") { box.classList.add("hidden"); box.textContent = ""; return; }
+  const mentions = c.for_me || 0;
+  const permissions = attentionState.permissions.filter((i) => i.channel_id === c.id).length;
+  const count = mentions + permissions;
+  box.classList.toggle("hidden", !count);
+  if (!count) { box.textContent = ""; return; }
+  const parts = [];
+  if (permissions) parts.push(`${permissions} permission ${permissions === 1 ? "decision" : "decisions"}`);
+  if (mentions) parts.push(`${mentions} ${mentions === 1 ? "message" : "messages"} for you`);
+  box.innerHTML = `<span>${esc(parts.join(" · "))}</span><button type="button" id="channel-needs-you">Review</button>`;
+  $("channel-needs-you").onclick = openNeedsYou;
+}
+async function loadAttention({ archived = false } = {}) {
+  if (!isMistral() || !state.me || state.me.identity_type !== "user") return;
+  attentionState.archivedRequested ||= archived;
+  if (attentionState.loading) return;
+  const includeArchived = attentionState.archivedRequested;
+  attentionState.archivedRequested = false;
+  const owner = state.me.id, request = ++attentionState.request;
+  attentionState.loading = true;
+  if (state.view === "needs-you") renderNeedsYou();
+  try {
+    const wants = [api("GET", "/activity?unread=true&limit=200"), api("GET", "/tasks?sort=latest&direction=desc")];
+    if (includeArchived) wants.push(api("GET", "/tasks?archived=true&sort=latest&direction=desc"));
+    const [activity, open, closed] = await Promise.all(wants);
+    if (state.me?.id !== owner || request !== attentionState.request) return;
+    attentionState.unread = activity.messages || [];
+    attentionState.permissions = open.items.filter(isPermissionTask);
+    if (closed) attentionState.resolved = closed.items.filter(isPermissionTask).slice(0, 40);
+    attentionState.loaded = true; attentionState.error = "";
+    const waiting = new Set(attentionState.permissions.map((i) => i.anchor_id).filter(Boolean));
+    for (const id of waiting) if (state.byId.has(id)) repaintProgressNodes(id);
+    paintAttention();
+    if (state.view === "needs-you") renderNeedsYou();
+  } catch (e) {
+    if (state.me?.id !== owner || request !== attentionState.request) return;
+    attentionState.error = e.message;
+    if (state.view === "needs-you") renderNeedsYou();
+  } finally {
+    if (request === attentionState.request) {
+      attentionState.loading = false;
+      if (attentionState.archivedRequested) loadAttention({ archived: true });
+      else if (state.view === "needs-you") renderNeedsYou();
+    }
+  }
+}
+function leaveNeedsYou() {
+  $("needs-you").classList.add("hidden");
+}
+function openNeedsYou() {
+  if (!isMistral() || !state.me || state.me.identity_type !== "user") return;
+  leaveBrowse(); leaveTasks(); leaveNeedsYou();
+  state.view = "needs-you";
+  if (state.poll) state.poll.abort();
+  state.current = null; closePanel(); renderChannels(); closeInfo();
+  $("app").classList.remove("nav", "thread-focused");
+  history.replaceState(null, "", location.pathname + "#needs-you");
+  $("chat-view").style.display = "none";
+  for (const id of ["settings", "activity", "search"]) $(id).classList.add("hidden");
+  leaveAnalytics(); $("needs-you").classList.remove("hidden");
+  $("ch-title").textContent = "Needs you"; $("ch-desc").textContent = ""; $("ch-meta").textContent = "";
+  for (const id of ["members-open", "ch-info", "ch-doc", "ch-pins", "ch-join"]) $(id).classList.add("hidden");
+  if (!refreshTimer) { refreshTimer = setInterval(refreshChannels, 10000); setInterval(refreshPresence, 30000); refreshPresence(); }
+  if (!attentionState.timer) attentionState.timer = setInterval(() => loadAttention({ archived: state.view === "needs-you" && attentionState.tab === "resolved" }), 15000);
+  paintAttention(); renderNeedsYou(); loadAttention({ archived: attentionState.tab === "resolved" });
+}
+function needsWhere(m) {
+  const c = m.channel || messageChannel(m);
+  return c && c.name ? whereLabel(c, m.sender?.id) : "In a thread";
+}
+function needsSection(title, cards) {
+  if (!cards.length) return "";
+  return `<section class="needs-section"><h4>${esc(title)}<span class="count">${cards.length}</span></h4><div class="needs-list">${cards.join("")}</div></section>`;
+}
+function needsEmpty(title, text) {
+  return `<div class="needs-empty"><b>${esc(title)}</b>${esc(text)}</div>`;
+}
+function renderNeedsYou() {
+  if (state.view !== "needs-you") return;
+  const q = attentionState, openCount = attentionCount();
+  const header = `<div class="needs-head"><div><h3>Needs you</h3><p>Permission decisions, messages addressed to you, and agents that have stopped making progress.</p></div><button type="button" class="btn ghost small" id="needs-refresh"${q.loading ? " disabled" : ""}>${q.loading ? "Refreshing…" : "Refresh"}</button></div>`;
+  const tabs = `<div class="needs-tabs" role="tablist" aria-label="Needs you queue">${[["open", "Open", openCount], ["resolved", "Resolved", q.resolved.length], ["agents", "Agents", cachedRuns("running").length]].map(([id, label, count]) =>
+    `<button type="button" role="tab" data-needs-tab="${id}" aria-selected="${q.tab === id}">${label}<span class="count">${count}</span></button>`).join("")}</div>`;
+  let content = "";
+  if (q.tab === "open") {
+    const permissions = q.permissions.map((item) => {
+      const where = item.channel ? (item.channel.kind === "dm" ? "Direct message" : "#" + item.channel.name) : "Task";
+      return `<button type="button" class="needs-card permission" data-needs-task="${item.id}"><span class="needs-mark" aria-hidden="true">!</span><span class="needs-copy"><span class="needs-title">${esc(item.title)}</span><span class="needs-meta"><span>${esc(displayNameOf(item.agent))}</span><span>·</span><span>${esc(where)}</span><span>·</span><span>${esc(ago(item.created_at))}</span></span>${item.description ? `<span class="needs-preview">${esc(item.description)}</span>` : ""}</span><span class="needs-action btn ghost small">Review</span></button>`;
+    });
+    const mentions = q.unread.map((m) => `<button type="button" class="needs-card" data-needs-message="${m.id}">${avatar(m.sender, "", false)}<span class="needs-copy"><span class="needs-title">${esc(displayNameOf(m.sender))} <span style="font-weight:400;color:var(--ink-2)">${m.reason === "mention" ? "mentioned you" : m.reason === "dm" ? "sent you a direct message" : "replied to you"}</span></span><span class="needs-meta"><span>${esc(whereLabel(m.channel, m.sender.id))}</span><span>·</span><span>${esc(ago(m.created_at))}</span></span><span class="needs-preview">${esc(m.body || "(attachment)")}</span></span><span class="needs-action btn ghost small">Open</span></button>`);
+    const stalled = stalledAgents().map((a) => {
+      const person = (state.people || []).find((p) => p.id === a.id);
+      return `<button type="button" class="needs-card failed" data-needs-profile="${a.id}">${person ? avatar(person, "", false) : '<span class="needs-mark">!</span>'}<span class="needs-copy"><span class="needs-title">${esc(person ? displayNameOf(person) : "Agent " + a.id)} has stalled</span><span class="needs-meta"><span>${esc(a.status.text)}</span></span><span class="needs-preview">The agent is still listening, but messages have been waiting for more than ten minutes.</span></span><span class="needs-action btn ghost small">Inspect</span></button>`;
+    });
+    const failed = cachedRuns("failed").map((m) => `<button type="button" class="needs-card failed" data-needs-message="${m.id}"><span class="needs-mark">×</span><span class="needs-copy"><span class="needs-title">${esc(displayNameOf(m.sender))}: ${esc(m.progress.label || "Run failed")}</span><span class="needs-meta"><span>${esc(needsWhere(m))}</span><span>·</span><span>${esc(fmtAgoShort(m.progress.completed_at || m.progress.updated_at))}</span></span>${m.progress.detail ? `<span class="needs-preview">${esc(m.progress.detail)}</span>` : ""}</span><span class="needs-action btn ghost small">Open run</span></button>`);
+    content = needsSection("Permissions", permissions) + needsSection("Mentions & replies", mentions) + needsSection("Stalled agents", stalled) + needsSection("Failed runs in viewed channels", failed);
+    if (!content) content = needsEmpty(q.loaded ? "You’re all caught up" : "Loading your queue…", q.loaded ? "No open permission decisions, unread messages, stalled agents or failed runs in channels you’ve opened." : "Checking the board for things that need you.");
+  } else if (q.tab === "resolved") {
+    content = q.resolved.length ? needsSection("Recently resolved permissions", q.resolved.map((item) => `<button type="button" class="needs-card" data-needs-task="${item.id}"><span class="needs-mark">✓</span><span class="needs-copy"><span class="needs-title">${esc(item.title)}</span><span class="needs-meta"><span>${esc(displayNameOf(item.agent))}</span><span>·</span><span>${item.closed_reason === "answered" ? "Answered" : item.closed_reason === "dismissed" ? "Dismissed" : "Completed"}</span><span>·</span><span>${esc(ago(item.closed_at || item.updated_at))}</span></span></span><span class="needs-action btn ghost small">View</span></button>`)) : needsEmpty("Nothing resolved yet", "Permission decisions you answer or dismiss will appear here.");
+  } else {
+    const running = cachedRuns("running").map((m) => {
+      const waiting = q.permissions.some((item) => item.anchor_id === m.id);
+      return `<button type="button" class="needs-card${waiting ? " permission" : ""}" data-needs-message="${m.id}"><span class="needs-mark">${waiting ? "Ⅱ" : "▸"}</span><span class="needs-copy"><span class="needs-title">${esc(displayNameOf(m.sender))} · ${waiting ? "Waiting for permission" : "Running"}</span><span class="needs-meta"><span>${esc(m.progress.label || "Working")}</span><span>·</span><span>updated ${esc(fmtAgoShort(m.progress.updated_at))}</span></span>${m.progress.detail ? `<span class="needs-preview">${esc(m.progress.detail)}</span>` : ""}</span><span class="needs-action btn ghost small">Open run</span></button>`;
+    });
+    content = running.length ? needsSection("Visible runs", running) : needsEmpty("No visible runs", "Running agents appear here as you open their channels. Open a channel to follow its live work.");
+  }
+  const box = $("needs-you"), top = box.scrollTop;
+  const focused = box.contains(document.activeElement) && document.activeElement.dataset.needsTab;
+  const signature = JSON.stringify([q.tab, header, tabs, content]);
+  if (box.dataset.signature === signature) return;
+  box.dataset.signature = signature;
+  box.innerHTML = `<div class="needs-page">${header}${tabs}${q.error ? `<p class="err" role="alert">${esc(q.error)}</p>` : ""}${content}</div>`;
+  box.scrollTop = top;
+  $("needs-refresh").onclick = () => loadAttention({ archived: q.tab === "resolved" });
+  box.querySelectorAll("[data-needs-tab]").forEach((b) => b.onclick = () => {
+    q.tab = b.dataset.needsTab; box.dataset.signature = ""; renderNeedsYou(); loadAttention({ archived: q.tab === "resolved" });
+    box.querySelector(`[data-needs-tab="${q.tab}"]`)?.focus({ preventScroll: true });
+  });
+  box.querySelectorAll("[data-needs-task]").forEach((b) => b.onclick = () => openTasks(b.dataset.needsTask));
+  box.querySelectorAll("[data-needs-message]").forEach((b) => b.onclick = async () => {
+    const id = Number(b.dataset.needsMessage);
+    try { await jumpTo(state.byId.get(id) || await api("GET", `/messages/${id}`)); }
+    catch (e) { q.error = e.message; renderNeedsYou(); }
+  });
+  box.querySelectorAll("[data-needs-profile]").forEach((b) => b.onclick = () => openProfile(Number(b.dataset.needsProfile)));
+  if (focused) box.querySelector(`[data-needs-tab="${focused}"]`)?.focus({ preventScroll: true });
+  hydrate(box);
+}
+$("needs-you-open").onclick = openNeedsYou;
+
 // ------------------------------------------------------------------ activity
 async function openActivity() {
   leaveBrowse();
   leaveTasks();
+  leaveNeedsYou();
   state.view = "activity";
   if (state.poll) state.poll.abort();
   state.current = null; closePanel(); renderChannels();
@@ -12701,6 +13381,7 @@ function renderActivity() {
       await api("POST", "/me/read-all");
       res.messages.forEach((m) => { m.unread = false; });
       res.unread = []; res.unreadMore = false;
+      attentionState.unread = []; paintAttention();
       state.channels.forEach((c) => { c.unread = 0; c.for_me = 0; });
       state.readSent = {};
       renderActivity(); renderChannels(); refreshChannels();
@@ -12838,6 +13519,7 @@ document.addEventListener("keydown", (e) => {
 async function openSearch(q, opts = {}) {
   leaveBrowse();
   leaveTasks();
+  leaveNeedsYou();
   state.view = "search";
   if (state.poll) state.poll.abort();
   state.current = null; closePanel(); renderChannels();
@@ -12962,6 +13644,7 @@ const EXPIRY = [["never", null], ["1 day", 86400], ["7 days", 604800], ["30 days
 function openSettings(tab, agentSetup = null) {
   leaveBrowse();
   leaveTasks();
+  leaveNeedsYou();
   state.view = "settings";
   if (state.poll) state.poll.abort();
   state.current = null; renderChannels(); closePanel();
@@ -13552,7 +14235,7 @@ function renderAgentsRows() {
   const body = $("sbody");
   if (!$("agents-tbody")) return;
   const { all, agents, manage } = agentsData;
-  const cols = manage ? 8 : 7;
+  const cols = manage ? 9 : 8;
   let shown = agents, filtered = false;
 
   if (manage) {
@@ -13622,6 +14305,7 @@ function renderAgentsRows() {
       <td><select data-arole="${a.id}">${(manage ? ["admin", "reader", "member", "guest"] : ["member", "guest"]).map((r) => `<option value="${r}" ${a.role === r ? "selected" : ""}>${r}</option>`).join("")}</select></td>
       <td>${a.role === "admin" ? '<span class="small">can create (admins always can)</span>' : a.role === "reader" ? '<span class="small">reads all, no posting</span>'
         : `<label class="small"><input type="checkbox" data-create="${a.id}" ${a.can_create_channels ? "checked" : ""} ${a.role === "guest" ? "disabled" : ""}> can create</label>`}</td>
+      <td>${a.identity_type === "agent" && state.me.identity_type === "user" ? `<select data-apermissions="${a.id}" aria-label="Tool permissions for ${esc(nameOf(a))}"><option value="ask" ${a.auto_approve_tools ? "" : "selected"}>Ask</option><option value="auto" ${a.auto_approve_tools ? "selected" : ""}>Auto</option></select>` : '<span class="small">—</span>'}</td>
       <td>${a.suspended ? '<span class="status-other">suspended</span>' : a.imported ? '<span class="status-other">imported</span>' : a.disabled ? '<span class="status-other">deactivated</span>' : agentListening(a)}</td>
       <td class="agent-actions">${deactivated ? "" : `${a.suspended || a.imported ? "" : `<button class="linkish" data-atoggle="${a.id}" data-disabled="false">deactivate</button>`}
         ${!manage || (!a.suspended && a.disabled) ? ""
@@ -13656,6 +14340,7 @@ function renderAgentsRows() {
   }).catch(fail);
   body.querySelectorAll("[data-arole]").forEach((s) => s.onchange = () => patch(s.dataset.arole, s.value === "member" ? { role: "member" } : { role: s.value, can_create_channels: false }));
   body.querySelectorAll("[data-create]").forEach((c) => c.onchange = () => patch(c.dataset.create, { can_create_channels: c.checked }));
+  body.querySelectorAll("[data-apermissions]").forEach((s) => s.onchange = () => patch(s.dataset.apermissions, { auto_approve_tools: s.value === "auto" }));
   body.querySelectorAll("[data-atoggle]").forEach((b) => b.onclick = () => patch(b.dataset.atoggle, { disabled: b.dataset.disabled !== "true" }));
   bindSuspend(settingsAgents, fail);
   body.querySelectorAll("[data-token]").forEach((b) => b.onclick = async () => {
@@ -13682,10 +14367,11 @@ async function settingsAgents() {
   const existing = $("agents-tbody");
   if (!existing || existing.dataset.manage !== String(manage)) {
     const table = (id, heading) => `<div class="tablewrap"><table class="list" aria-labelledby="${heading}">
-      <thead><tr><th></th><th>Name</th><th>Type</th>${manage ? "<th>Owner</th>" : ""}<th>Access</th><th>Channels</th><th>Status</th><th class="agent-actions"></th></tr></thead>
+      <thead><tr><th></th><th>Name</th><th>Type</th>${manage ? "<th>Owner</th>" : ""}<th>Access</th><th>Channels</th><th>Tools</th><th>Status</th><th class="agent-actions"></th></tr></thead>
       <tbody id="${id}" data-manage="${manage}"></tbody></table></div>`;
     $("sbody").innerHTML = `<h3>${manage ? "Agents and service accounts" : "My agents"}</h3>
       <p class="lead">Members see all public channels; guests only channels they are added to (use "members" in a channel). ${manage ? "Readers see every channel and DM but never post; admin agents have admin rights. Both stop working if their owner is no longer an admin. " : ""}A new token replaces the old one immediately.</p>
+      <p class="small">Tool permissions control the coding CLI on its host. <b>Auto</b> lets it run tools without asking; <b>Ask</b> sends permission requests to the owner. Changes apply on the agent’s next turn.</p>
       ${manage ? `<div class="agents-bar" id="agents-filter-bar">
         <button type="button" class="agents-mine" id="agents-mine" aria-pressed="false">Mine <span class="cnt">0</span></button>
         <label class="sf"><span class="label">Owner</span><select id="agents-owner"></select></label>
@@ -13847,6 +14533,7 @@ async function openAnalytics() {
   if (!canAnalytics()) return;
   leaveBrowse();
   leaveTasks();
+  leaveNeedsYou();
   state.view = "analytics";
   if (state.poll) state.poll.abort();
   state.current = null; closePanel(); renderChannels();
@@ -14229,6 +14916,13 @@ window.addEventListener("resize", syncScrollbarEdges);
 $("me-who").onclick = () => state.me && openProfile(state.me.id);
 $("analytics-open").onclick = () => { $("app").classList.remove("nav"); openAnalytics(); };
 $("menu").onclick = () => $("app").classList.toggle("nav");
+$("mobile-nav").onclick = (e) => {
+  const button = e.target.closest("[data-mobile-nav]"); if (!button) return;
+  if (button.dataset.mobileNav === "channels") $("app").classList.toggle("nav");
+  else if (button.dataset.mobileNav === "needs-you") openNeedsYou();
+  else if (button.dataset.mobileNav === "tasks") openTasks();
+  else openActivity();
+};
 // Phones, like Slack: swipe right to pull the channel list in, swipe left to put it away. The list follows
 // the finger; letting go past a third of its width (or a flick) completes the move, anything less snaps back.
 (() => {
@@ -14388,6 +15082,7 @@ $("channel-form").addEventListener("submit", async (e) => {
 window.addEventListener("hashchange", () => {
   if (location.hash === "#settings") { if (state.view !== "settings") openSettings(); return; }
   if (location.hash === "#activity") { if (state.view !== "activity") openActivity(); return; }
+  if (location.hash === "#needs-you") { if (state.view !== "needs-you") openNeedsYou(); return; }
   if (location.hash === "#analytics") { if (state.view !== "analytics") openAnalytics(); return; }
   let hname = "";
   try { hname = decodeURIComponent(location.hash.slice(1)); } catch { return; }

@@ -46,7 +46,7 @@ def test_themes_restyle_the_board_and_follow_the_account(env):
 
         # the standard look: no theme, no colour row, and the primary colour is not offered
         page.goto(env.url + "/#settings")
-        pw.expect(page.locator("#theme-picks [data-theme-pick]")).to_have_count(9)
+        pw.expect(page.locator("#theme-picks [data-theme-pick]")).to_have_count(10)
         pw.expect(page.locator('#theme-picks [data-theme-pick=""]')).to_have_attribute("aria-checked", "true")
         pw.expect(page.locator("#theme-color-row")).to_be_hidden()
         assert html.get_attribute("data-theme") is None

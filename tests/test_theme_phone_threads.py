@@ -8,7 +8,7 @@ import pytest
 
 pw = pytest.importorskip("playwright.sync_api")
 
-THEMES = ["", "swiss", "ledger", "terminal", "messenger", "paper", "grid", "ruled", "cards"]
+THEMES = ["", "swiss", "ledger", "terminal", "messenger", "paper", "grid", "ruled", "cards", "mistral"]
 
 
 def test_phone_threads_and_cards_popovers(env):
@@ -49,6 +49,7 @@ def test_phone_threads_and_cards_popovers(env):
             context.close()
 
         # Cards: the who-reacted list grows out of the chip in Cards' light rule, with the joined corners square
+        assert http.put("/me/prefs", json={"theme": "cards"}).status_code == 200
         context, page = page_for(viewport={"width": 1100, "height": 700})
         chip = page.locator("#messages .rchip[data-react]")
         chip.hover()

@@ -404,7 +404,7 @@ def test_message_progress_ui_live_updates_and_collapse_on_done(env, tmp_path):
 
         # Mobile 390px check across representative themes (including the 5 previously overflowing ones):
         # no page overflow, label stays visible (> 0 px wide), and no .mp-head child spills past the widget's right edge.
-        for theme in ("", "swiss", "ledger", "messenger", "grid", "cards"):
+        for theme in ("", "swiss", "ledger", "messenger", "grid", "cards", "mistral"):
             mobile = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
             mobile.add_init_script(
                 "localStorage.setItem('msgboard:token', " + json.dumps(token) + ");"
@@ -433,6 +433,88 @@ def test_message_progress_ui_live_updates_and_collapse_on_done(env, tmp_path):
 
         assert not errors, errors
         ctx.close()
+        browser.close()
+
+
+def test_mistral_attention_queue_reviews_permissions_and_tracks_resolution(env, tmp_path):
+    _, token, owner = env.human("owner", display_name="Owner")
+    _, _, worker = env.agent("worker", owner=owner, display_name="Worker")
+    _, _, other = env.agent("other", owner=owner, display_name="Other")
+    channel = owner.create_channel("attention")
+    root = owner.post(channel["id"], "@worker please check this")
+    status = worker.post(
+        channel["id"], "Checking the request.", reply_to=root["id"],
+        progress={"label": "Checking", "steps": [{"label": "Inspect request", "status": "active"}]},
+    )
+    permission = worker.put_task(
+        f"worker-permission-{status['id']}-1", "Allow the check?",
+        description="The worker needs approval before continuing.",
+        channel_id=channel["id"], anchor_id=status["id"],
+        options=[{"id": "allow", "label": "Allow once"}, {"id": "deny", "label": "Deny"}],
+    )
+    other.post(channel["id"], "A failed run.", progress={"state": "failed", "label": "Nightly check", "detail": "Worker unavailable"})
+    with env.http(token) as http:
+        http.put("/me/prefs", json={"theme": "mistral"}).raise_for_status()
+
+    errors = []
+    with pw.sync_playwright() as playwright:
+        browser = playwright.chromium.launch(executable_path=os.environ.get("PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH"))
+        context = browser.new_context(viewport={"width": 1400, "height": 900}, color_scheme="light")
+        context.add_init_script("localStorage.setItem('msgboard:token', " + json.dumps(token) + ")")
+        page = context.new_page()
+        _serve_pinned_cdn(page)
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.goto(env.url + "/#attention")
+
+        attention = page.locator("#channel-attention")
+        pw.expect(attention).to_contain_text("1 permission decision")
+        before = int(page.locator("#needs-you-count").inner_text())
+        assert before >= 2
+        pw.expect(page.locator("#composer")).to_be_visible()
+        page.locator(f'#messages .replies[data-thread="{root["id"]}"]').click()
+        pw.expect(page.locator("#thread-context")).to_be_visible()
+        pw.expect(page.locator("#composer")).to_be_hidden()
+        running = page.locator(f'#panel [data-msg-progress="{status["id"]}"]')
+        pw.expect(running).to_contain_text("Waiting for permission")
+        page.screenshot(path=str(tmp_path / "attention-thread.png"))
+        running.get_by_role("button", name="Review permission request").click()
+        pw.expect(page.locator("#tasks-dialog")).to_be_visible()
+        pw.expect(page.locator("#tasks-item-title")).to_have_text("Allow the check?")
+        page.locator("#tasks-item-options label").filter(has_text="Allow once").click()
+        page.locator("#tasks-answer-composer .btn").click()
+        pw.expect(page.locator("#tasks-dialog")).to_be_hidden()
+        worker.set_progress(status["id"], "done")
+
+        page.locator("#needs-you-open").click()
+        queue = page.locator("#needs-you")
+        pw.expect(queue).to_be_visible()
+        pw.expect(page.locator("#needs-refresh")).to_be_enabled()
+        pw.expect(queue.locator('[data-needs-task]')).to_have_count(0)
+        pw.expect(queue).to_contain_text("Nightly check")
+        pw.expect(page.locator("#needs-you-count")).to_have_text("1")
+        page.screenshot(path=str(tmp_path / "attention-desktop.png"))
+        queue.locator('[data-needs-tab="resolved"]').click()
+        pw.expect(queue.locator(f'[data-needs-task="{permission["id"]}"]')).to_contain_text("Allow the check?")
+        pw.expect(queue.locator(f'[data-needs-task="{permission["id"]}"]')).to_contain_text("Answered")
+
+        context.close()
+        context = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, color_scheme="light")
+        context.add_init_script("localStorage.setItem('msgboard:token', " + json.dumps(token) + ")")
+        page = context.new_page()
+        _serve_pinned_cdn(page)
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.goto(env.url + "/#needs-you")
+        queue = page.locator("#needs-you")
+        mobile_nav = page.locator("#mobile-nav")
+        pw.expect(queue).to_be_visible()
+        pw.expect(mobile_nav).to_be_visible()
+        page.screenshot(path=str(tmp_path / "attention-phone.png"))
+        mobile_nav.locator('[data-mobile-nav="tasks"]').click()
+        pw.expect(page.locator("#tasks")).to_be_visible()
+        pw.expect(mobile_nav.locator('[data-mobile-nav="tasks"]')).to_have_attribute("aria-current", "page")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        assert not errors, errors
+        context.close()
         browser.close()
 
 

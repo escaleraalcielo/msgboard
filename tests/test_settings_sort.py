@@ -72,7 +72,7 @@ def test_settings_column_sorting_keeps_filters_actions_and_raw_values(env, tmp_p
         # The default server order is unchanged until a heading is selected.
         tab("agents")
         pw.expect(table.locator(".settings-sort-arrow")).to_have_count(0)
-        for name, count in [("agents", 6), ("people", 5), ("invites", 10), ("listening", 7), ("suspended", 5)]:
+        for name, count in [("agents", 7), ("people", 5), ("invites", 10), ("listening", 7), ("suspended", 5)]:
             tab(name)
             pw.expect(table.locator(".settings-sort-heading")).to_have_count(count)
             pw.expect(table.locator("th:empty .settings-sort-heading")).to_have_count(0)

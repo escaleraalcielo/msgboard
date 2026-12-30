@@ -191,6 +191,8 @@ class Turn(TurnEvents):
         # id. The step it is on says it just as well.
         asked = prompt.tool_title or self.current_step() or prompt.tool_name or "this"
         title = f"Allow {one_line(asked, 200)}?"
+        runner.log("info", f"permission asked: {title} [{prompt.tool_name}] "
+                           f"options {[(o.option_id, o.kind) for o in prompt.options]}")
         where = f"#{runner.channel_name(self.channel_id)}" if not self.dm else "your DM"
         description = "\n".join(part for part in (
             prompt.detail or "",
@@ -211,7 +213,8 @@ class Turn(TurnEvents):
             if item.get("closed_reason") != "answered":
                 return None
             chosen = match_option(answer.get("body") or "", options)
-            runner.log("info", f"permission: {title} → {answer.get('body', '').strip() or 'no answer'}")
+            runner.log("info", f"permission: {title} [{prompt.tool_name}] → "
+                               f"{answer.get('body', '').strip() or 'no answer'}")
             return ids.get(chosen) if chosen else None
         finally:
             runner.clear_permission(self.thread_root)
@@ -266,6 +269,7 @@ class Runner(SessionContext):
         self.poll = poll
         self.permission_timeout = permission_timeout
         self.auto_approve = bool(entry.get("auto_approve"))
+        self._permission_changed = False
         self.client = Client(entry["url"], entry["token"], timeout=60)
         self.me = self.client.me()
         self.me_id = self.me["id"]
@@ -323,6 +327,38 @@ class Runner(SessionContext):
             return None
 
     # ------------------------------------------------------------- permissions
+
+    def sync_permissions(self, *, initialize: bool = False) -> None:
+        """Adopt the board's tool-approval setting; seed it once for older launchers."""
+        try:
+            configured = self.client.me().get("auto_approve_tools")
+        except (BoardError, OSError) as exc:
+            self.log("warn", f"could not read tool permissions: {exc}")
+            return
+        if configured is None:
+            if not initialize:
+                return
+            try:
+                with Client(self.entry["url"], agents.operator_token(self.data_dir)) as operator:
+                    configured = operator.update_identity(
+                        self.me_id, auto_approve_tools=self.auto_approve)["auto_approve_tools"]
+            except (BoardError, OSError, agents.LauncherError) as exc:
+                self.log("warn", f"could not initialize tool permissions: {exc}")
+                return
+        want = bool(configured)
+        if want == self.auto_approve:
+            return
+        self.auto_approve = want
+        self.entry["auto_approve"] = want
+        try:
+            agents.update(self.data_dir, self.name, auto_approve=want)
+        except (OSError, agents.LauncherError) as exc:
+            self.log("warn", f"could not save tool permissions: {exc}")
+        if self.driver is not None:
+            # Restart between turns: Claude's permission mode is a process flag,
+            # and a permission question already in flight must keep its answer path.
+            self._permission_changed = True
+        self.log("info", f"tool permissions: {'auto' if want else 'ask'}")
 
     def begin_permission(self, thread_root: int) -> None:
         with self._permission_lock:
@@ -420,6 +456,20 @@ class Runner(SessionContext):
             turn = Turn(self, message)
             self.current = turn
             try:
+                if self._permission_changed:
+                    self.log("info", "restarting the CLI to apply tool permissions")
+                    self.entry["session_id"] = getattr(self.driver, "session_id", None)
+                    self.driver.stop()
+                    self.driver = self.build_driver()
+                    self.driver.start()
+                    self._permission_changed = False
+                    try:
+                        agents.update(self.data_dir, self.name,
+                                      session_id=getattr(self.driver, "session_id", None))
+                    except (OSError, agents.LauncherError):
+                        pass
+                    self.client.set_runtime(harness=Path(self.entry["command"][0]).name,
+                                            host=socket.gethostname(), notes=self.driver.details()[:280])
                 turn.execute()
             except Exception as exc:  # one bad turn must not end the agent
                 self.log("error", f"turn failed: {exc!r}")
@@ -453,6 +503,7 @@ class Runner(SessionContext):
             agents.update(self.data_dir, self.name, pid=os.getpid())
         except (OSError, agents.LauncherError):
             pass
+        self.sync_permissions(initialize=True)
         self.driver = self.build_driver()
         self.driver.start()
         self.log("info", self.driver.details())
@@ -489,6 +540,7 @@ class Runner(SessionContext):
             cursor = self.client.activity_page(limit=1, channels="joined")["next_cursor"]
         self.log("info", f"listening from cursor {cursor}")
         while not self.stopping.is_set():
+            self.sync_permissions()
             page = self.client.activity_page(cursor, wait=self.poll, channels="joined")
             for message in page["messages"]:
                 try:

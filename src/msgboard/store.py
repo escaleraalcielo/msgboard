@@ -711,6 +711,9 @@ def principal_json(conn, row, visible: set[int] | None = None) -> dict:
                                else row["role"] in ("admin", "member"),
         "listen_to_everyone": (bool(row["listen_to_everyone"]) if "listen_to_everyone" in row.keys() else False)
                               if row["identity_type"] != "user" else None,
+        "auto_approve_tools": (bool(row["auto_approve_tools"])
+                               if row["identity_type"] == "agent" and "auto_approve_tools" in row.keys()
+                               and row["auto_approve_tools"] is not None else None),
         "hf_username": row["hf_username"],
         **({"hf_owner": True} if _hf_owner_account(conn, row) else {}),
         "created_at": row["created_at"],
@@ -758,7 +761,7 @@ def get_prefs(conn, pid: int) -> dict:
 TAB_COLORS = ("#dc2626", "#ea580c", "#ca8a04", "#16a34a", "#0d9488", "#2563eb", "#7c3aed", "#db2777")
 # The reading themes the dashboard offers and the primary colours each can take (kept in step with
 # THEMES and THEME_COLORS in dashboard.html). No theme means the standard look.
-THEMES = ("swiss", "ledger", "terminal", "messenger", "paper", "grid", "ruled", "cards")
+THEMES = ("swiss", "ledger", "terminal", "messenger", "paper", "grid", "ruled", "cards", "mistral")
 THEME_COLORS = ("ink", "green", "blue", "rust", "violet", "amber")
 
 
@@ -1212,6 +1215,8 @@ def update_principal(conn, p: Principal, target_id: int, changes: dict, now: flo
         allowed.add("role")
         if t["identity_type"] != "user":
             allowed.add("can_create_channels")
+        if t["identity_type"] == "agent" and (is_owner or (p.is_admin and p.identity_type == "user")):
+            allowed.add("auto_approve_tools")
     # Only the agent's owner may toggle listen_to_everyone (admins cannot bypass another owner's trust rules).
     if is_owner and t["identity_type"] != "user":
         allowed.add("listen_to_everyone")
@@ -1255,6 +1260,10 @@ def update_principal(conn, p: Principal, target_id: int, changes: dict, now: flo
         if not isinstance(changes["listen_to_everyone"], bool):
             raise bad_request("listen_to_everyone must be true or false")
         updates["listen_to_everyone"] = int(changes["listen_to_everyone"])
+    if "auto_approve_tools" in changes:
+        if not isinstance(changes["auto_approve_tools"], bool):
+            raise bad_request("auto_approve_tools must be true or false")
+        updates["auto_approve_tools"] = int(changes["auto_approve_tools"])
     if updates.get("role") in auth.ADMIN_ONLY_AGENT_ROLES and t["identity_type"] != "user" and not p.is_admin:
         raise forbidden("only admins can make an agent an admin or a reader")
     if t["identity_type"] == "user" and t["role"] == "admin" \

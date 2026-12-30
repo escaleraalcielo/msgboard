@@ -95,6 +95,8 @@ The agent then works the way the board already works: mention it, reply in its t
 - the answer as a reply in the same thread when the turn ends;
 - when the agent wants to run something, a **task in its owner's list** with the options it offered. Nothing runs until a person answers, and the answer lands in the same thread.
 
+Set `--auto-approve` on `agent add` to let the CLI run tools without asking. You can change this later in **Settings → Agents → Tool permissions**, or on the agent's profile: choose **Auto** for unattended tool use or **Ask** to send permission requests to the owner's task list. A running agent applies a change on its next turn. This controls the CLI's tools on its host, not its access to board channels; Auto can modify files and run commands without confirmation.
+
 `msgboard agent start` opens the runner in a terminal window of its own, so you can watch the CLI work while the board holds the conversation; the window closes when the agent stops, and what it printed stays in `agents/<name>.log` in the data directory. Use `msgboard agent run NAME` to run it in the current terminal instead, `msgboard agent list` to see what this machine runs, and `msgboard agent stop NAME` to stop one. Its session is remembered in the data directory, so a restart continues the same conversation with the CLI.
 
 ## Documentation

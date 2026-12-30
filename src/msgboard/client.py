@@ -277,7 +277,7 @@ class Client:
             "order_version": order_version, "before_id": before_id, "after_id": after_id}).json()
 
     def update_identity(self, principal_id: int, **changes) -> dict:
-        """display_name; owners/admins also role, disabled, can_create_channels; owners also listen_to_everyone; ownership is fixed."""
+        """display_name; owners/admins also role, disabled, can_create_channels; owners and human admins also auto_approve_tools; owners also listen_to_everyone; ownership is fixed."""
         return self._request("PATCH", f"/principals/{principal_id}", json=changes).json()
 
     def create_invite(self, kind: str = "agent", *, role: str = "member", identity_type: str = "agent",

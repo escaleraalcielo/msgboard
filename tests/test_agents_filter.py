@@ -279,7 +279,7 @@ def test_non_admin_my_agents_can_reactivate_only_their_agents(env):
     _, carlos_token, carlos_c = env.human("carlos", role="member", display_name="Carlos")
     lewis_bot, _, _ = env.agent("lew-bot", owner=lewis_c, display_name="Lewis Bot")
     carlos_bot, _, _ = env.agent("car-bot", owner=carlos_c, display_name="Carlos Bot")
-    env.agent("car-active", owner=carlos_c, display_name="Carlos Active")
+    carlos_active, _, _ = env.agent("car-active", owner=carlos_c, display_name="Carlos Active")
     lewis_c.update_identity(lewis_bot["id"], disabled=True)
     carlos_c.update_identity(carlos_bot["id"], disabled=True)
     with env.http(carlos_token) as http:
@@ -311,6 +311,22 @@ def test_non_admin_my_agents_can_reactivate_only_their_agents(env):
         pw.expect(deactivated).to_contain_text("Carlos Bot")
         pw.expect(page.locator("#sbody")).not_to_contain_text("Lewis Bot")
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        permissions = rows.first.locator(f'[data-apermissions="{carlos_active["id"]}"]')
+        pw.expect(permissions).to_have_value("ask")
+        with page.expect_response(lambda r: r.request.method == "PATCH" and r.url.endswith(f'/principals/{carlos_active["id"]}')):
+            permissions.select_option("auto")
+        pw.expect(permissions).to_have_value("auto")
+        with env.http(carlos_token) as http:
+            assert http.get(f'/principals/{carlos_active["id"]}/profile').json()["auto_approve_tools"] is True
+
+        rows.first.locator(f'.link[data-profile="{carlos_active["id"]}"]').click()
+        profile_permissions = page.locator("#prof-tool-permissions")
+        pw.expect(profile_permissions).to_have_value("auto")
+        profile_permissions.select_option("ask")
+        pw.expect(page.locator("#prof-permissions-note")).to_contain_text("Saved")
+        pw.expect(profile_permissions).to_have_value("ask")
+        page.locator("#panel-close").click()
+
         reactivate = deactivated.get_by_role("button", name="reactivate", exact=True)
         reactivate.scroll_into_view_if_needed()
         reactivate.tap()

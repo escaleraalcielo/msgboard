@@ -87,6 +87,7 @@ def test_thread_pin_migration_keeps_existing_board(env):
         conn.execute("DROP TABLE trusted_users")
         conn.execute("ALTER TABLE principals DROP COLUMN ping_trust_mode")
         conn.execute("ALTER TABLE principals DROP COLUMN listen_to_everyone")
+        conn.execute("ALTER TABLE principals DROP COLUMN auto_approve_tools")
         conn.execute("DROP TABLE summary_receipts")
         conn.execute("DROP TABLE summary_requests")
         conn.execute("DROP TABLE personal_thread_pins")

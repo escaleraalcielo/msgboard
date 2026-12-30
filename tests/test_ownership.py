@@ -56,6 +56,31 @@ def test_ownership_is_fixed_even_for_admins(env):
         assert error.value.status == 403
 
 
+def test_only_the_owner_or_admin_changes_tool_permissions(env):
+    owner_id, _, owner = env.human("owner")
+    _, _, other = env.human("other")
+    bot_id, _, bot = env.agent("worker", owner=owner)
+    _, _, admin_bot = env.agent("admin-bot", role="admin")
+    service_id, _, _ = env.agent("service", owner=owner, identity_type="system")
+
+    for actor in (other, bot, admin_bot):
+        with pytest.raises(BoardError) as error:
+            actor.update_identity(bot_id["id"], auto_approve_tools=True)
+        assert error.value.status == 403
+    for value in ("yes", 1, None):
+        with pytest.raises(BoardError) as error:
+            owner.update_identity(bot_id["id"], auto_approve_tools=value)
+        assert error.value.status == 400
+        assert bot.me()["auto_approve_tools"] is None
+    with pytest.raises(BoardError) as error:
+        env.op.update_identity(service_id["id"], auto_approve_tools=True)
+    assert error.value.status == 403
+
+    assert owner.update_identity(bot_id["id"], auto_approve_tools=True)["auto_approve_tools"] is True
+    assert bot.me()["auto_approve_tools"] is True
+    assert env.op.update_identity(bot_id["id"], auto_approve_tools=False)["auto_approve_tools"] is False
+
+
 def test_long_chains_reach_the_person_and_loops_are_refused():
     from msgboard import store
     from msgboard.errors import ApiError
@@ -104,6 +129,7 @@ def test_migration_moves_agent_owned_agents_to_their_person():
         conn.execute(f"DROP TABLE {table}")
     conn.execute("ALTER TABLE principals DROP COLUMN ping_trust_mode")
     conn.execute("ALTER TABLE principals DROP COLUMN listen_to_everyone")
+    conn.execute("ALTER TABLE principals DROP COLUMN auto_approve_tools")
     conn.execute("ALTER TABLE channels DROP COLUMN posting_mode")
     conn.execute("PRAGMA user_version=25")   # replay the v26 ownership migration
     conn.execute("DROP TABLE channel_imports")
