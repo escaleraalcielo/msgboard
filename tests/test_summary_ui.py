@@ -40,7 +40,9 @@ def test_summary_settings_thread_block_sharing_and_phone(env, tmp_path):
         pw.expect(page.locator('#summary-save-status')).to_have_text('Saved')
         page.locator('#summary-preferences').screenshot(path=str(tmp_path / 'summary-settings.png'))
         page.goto(env.url + '/#summary-work')
-        page.locator(f'#messages .replies[data-thread="{root["id"]}"]').click()
+        # The timestamp still opens the thread even though it now follows a separate control.
+        page.locator(f'#messages .msg[data-mid="{root["id"]}"] .when').click()
+        pw.expect(page.locator('#panel')).to_be_visible()
         pw.expect(page.locator('#panel-summarize')).to_have_count(0)
         pw.expect(page.locator('[data-summary-card="thread"]')).to_have_count(0)
         inline = page.locator(f'[data-inline-summary="{root["id"]}"]')
@@ -70,7 +72,14 @@ def test_summary_settings_thread_block_sharing_and_phone(env, tmp_path):
         reader_ctx, reader = open_page(thom_token)
         reader.goto(env.url + '/#summary-work')
         reader_inline = reader.locator(f'[data-inline-summary="{root["id"]}"]')
-        reader_inline.locator('[data-summary-toggle]').click()
+        pw.expect(reader_inline).to_have_css('border-top-width', '0px')
+        pw.expect(reader_inline.locator('.replies + .summary-toggle + .when')).to_be_visible()
+        pw.expect(reader_inline.locator('.summary-toggle svg')).to_be_visible()
+        count, summary, last = reader_inline.locator('.reply-summary-header > *').evaluate_all(
+            'items => items.map(item => item.getBoundingClientRect().toJSON())')
+        assert count['right'] <= summary['left'] < summary['right'] <= last['left']
+        assert summary['top'] <= last['top'] < summary['bottom']
+        reader_inline.get_by_role('button', name='Summary', exact=True).click()
         pw.expect(reader_inline.locator('.summary-expanded')).to_contain_text('Human decision: choose the default destination.')
         assert thom.me().get('prefs', {}).get('summary_agent_id') is None
         dms = [m for m in agent.activity_page(0)['messages'] if m['reason'] == 'dm']
@@ -344,7 +353,9 @@ def test_channel_summary_empty_generation_sharing_freshness_and_phone(env, tmp_p
         _serve_pinned_cdn(phone)
         phone.goto(env.url + '/#channel-summaries')
         phone_widget = phone.locator(f'[data-inline-summary="{root["id"]}"]')
-        phone_widget.locator('[data-summary-toggle]').tap()
+        pw.expect(phone_widget.locator('.when')).to_be_hidden()
+        pw.expect(phone_widget.locator('.replies .rbadge')).to_have_text('1 for you')
+        phone_widget.get_by_role('button', name='Summary', exact=True).tap()
         pw.expect(phone_widget.locator('.summary-expanded')).to_contain_text('Export stays')
         assert reader.me().get('prefs', {}).get('summary_agent_id') is None
         assert len([m for m in agent.activity_page(0)['messages'] if m['reason'] == 'dm']) == 2

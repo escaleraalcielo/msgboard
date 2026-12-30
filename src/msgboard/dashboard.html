@@ -759,7 +759,7 @@ main:has(#chat-view[style*="none"]) .unfurl-notice { bottom: 20px; }
 .replies b { font-weight: 650; text-decoration: underline; text-underline-offset: 2px; }
 .replies.for-me { border-color: var(--ink); }
 .replies .rbadge { font: 600 10.5px/1 var(--mono); background: var(--ink); color: var(--bg); padding: 3px 5px; }
-.replies .when { color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.reply-summary-header .when { cursor: pointer; font-size: 12.5px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .msg.open-thread { background: var(--hover); box-shadow: inset 2px 0 0 var(--ink); }
 .actions { position: absolute; right: 20px; top: -10px; display: flex; opacity: 0; pointer-events: none; background: var(--bg); border: 1px solid var(--rule-2); }
 .msg:hover .actions, .msg:focus-within .actions { opacity: 1; pointer-events: auto; }
@@ -1947,8 +1947,8 @@ dialog input[type=text] { width: 100%; margin: 4px 0 12px; }
 }
 [data-theme="paper"] .replies .faces .avatar + .avatar { margin-left: -3px; }
 [data-theme="paper"] .replies b { font-family: var(--mono); font-size: 11.5px; font-weight: 600; color: var(--ink); text-decoration: none; }
-[data-theme="paper"] .replies .when { color: var(--ink-3); }
-[data-theme="paper"] .replies .when::before { content: "·"; margin-right: 8px; color: var(--ink-3); }
+[data-theme="paper"] .reply-summary-header .when { color: var(--ink-3); }
+[data-theme="paper"] .reply-summary-header .when::before { content: "·"; margin-right: 8px; color: var(--ink-3); }
 [data-theme="paper"] .replies .rbadge { background: var(--accent); color: var(--on-accent); font: 600 10px/1 var(--mono); padding: 2px 5px; }
 [data-theme="paper"] .msg.open-thread .replies,
 [data-theme="paper"] .replies.for-me {
@@ -2464,7 +2464,7 @@ dialog input[type=text] { width: 100%; margin: 4px 0 12px; }
 [data-theme="grid"] .replies:hover { background: var(--hover); border-color: var(--ink); }
 [data-theme="grid"] .replies .faces { display: none; }
 [data-theme="grid"] .replies b { color: var(--ink); text-decoration: none; font-weight: 700; }
-[data-theme="grid"] .replies .when::before { content: "· "; color: var(--ink-3); }
+[data-theme="grid"] .reply-summary-header .when::before { content: "· "; color: var(--ink-3); }
 [data-theme="grid"] .replies .rbadge {
   background: var(--grid-hi);
   color: var(--grid-on-hi);
@@ -2478,8 +2478,8 @@ dialog input[type=text] { width: 100%; margin: 4px 0 12px; }
   color: var(--grid-open-ink);
 }
 [data-theme="grid"] #messages > .msg.open-thread .replies b { color: var(--grid-hi); }
-[data-theme="grid"] #messages > .msg.open-thread .replies .when { color: color-mix(in srgb, var(--grid-open-ink) 86%, transparent); }
-[data-theme="grid"] #messages > .msg.open-thread .replies .when::before { color: color-mix(in srgb, var(--grid-open-ink) 55%, transparent); }
+[data-theme="grid"] #messages > .msg.open-thread .reply-summary-header .when { color: color-mix(in srgb, var(--grid-open-ink) 86%, transparent); }
+[data-theme="grid"] #messages > .msg.open-thread .reply-summary-header .when::before { color: color-mix(in srgb, var(--grid-open-ink) 55%, transparent); }
 
 /* Hover action bar */
 [data-theme="grid"] .actions {
@@ -2834,7 +2834,7 @@ dialog input[type=text] { width: 100%; margin: 4px 0 12px; }
 [data-theme="ruled"] .replies .faces .avatar.xs { width: 18px; height: 18px; }
 [data-theme="ruled"] .replies b { font-weight: 600; color: var(--ink); text-decoration: none; }
 [data-theme="ruled"] .replies:hover b { text-decoration: underline; }
-[data-theme="ruled"] .replies .when { color: var(--ink-3); }
+[data-theme="ruled"] .reply-summary-header .when { color: var(--ink-3); }
 [data-theme="ruled"] .replies .rbadge { background: transparent; color: var(--accent); padding: 0; font: 600 10.5px/1 var(--mono); }
 [data-theme="ruled"] .replies.for-me { border: 0; }
 [data-theme="ruled"] #messages .msg.first:has(.replies) > .content::before {
@@ -3276,7 +3276,7 @@ dialog input[type=text] { width: 100%; margin: 4px 0 12px; }
 [data-theme="cards"] #messages > .msg .replies .faces { min-width: var(--av); gap: 2px; }
 [data-theme="cards"] #messages > .msg .replies .faces .avatar.xs { width: 16px; height: 16px; }
 [data-theme="cards"] #messages > .msg .replies b { font-weight: 600; color: var(--ink); text-decoration: none; }
-[data-theme="cards"] #messages > .msg .replies .when { color: var(--ink-3); font-size: 12px; }
+[data-theme="cards"] #messages > .msg .reply-summary-header .when { color: var(--ink-3); font-size: 12px; }
 [data-theme="cards"] #messages > .msg .replies .rbadge {
   background: var(--mark); color: var(--mark-ink); border-radius: 3px; padding: 2px 5px;
   font: 600 10px/1.2 var(--mono); box-shadow: inset 0 0 0 1px var(--mark-line);
@@ -3442,39 +3442,58 @@ html[data-kbd="1"] .cbox .bar { padding: 0 6px 4px; }
 html[data-kbd="1"] .cbox .bar .btn { height: 28px; padding: 2px 12px; }
 html[data-kbd="1"] .cbox .bar .tool { width: 28px; height: 28px; }
 
-.reply-summary-widget{position:relative;margin-top:10px;width:100%;max-width:100%;border:1px solid var(--rule-2);border-radius:5px;font-size:13px;background:var(--bg)}
-.reply-summary-header{display:flex;align-items:center;gap:8px;padding:0 10px;min-height:38px;border-color:inherit}
-#messages .msg .reply-summary-header>.replies{flex:1;min-width:0;width:auto;margin:0;padding:8px 0;border:0;border-color:inherit;border-radius:0;background:inherit;box-shadow:none}
-.summary-toggle{flex:none;display:flex;align-items:center;gap:6px;padding:8px 0;border:0;background:none;font-size:12px;white-space:nowrap;color:inherit}
-.summary-toggle svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:1.5;flex:none}
-.summary-toggle[aria-expanded=true] svg{transform:rotate(90deg)}
-.summary-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px}.summary-meta{display:flex;align-items:center;justify-content:flex-end;gap:4px;margin-left:auto;color:var(--ink-2);font-size:11.5px;white-space:nowrap}
+.reply-summary-widget { position: relative; margin-top: 3px; width: 100%; max-width: 100%; font-size: 13px; }
+.reply-summary-header { display: flex; align-items: center; gap: 10px; min-height: 34px; border-color: inherit; }
+#messages .msg .reply-summary-header > .replies {
+  flex: none; width: auto; margin: 0; padding: 5px 0; min-height: 34px; white-space: nowrap;
+  border: 0; border-color: inherit; border-radius: 0; background: none; box-shadow: none;
+}
+#messages .reply-summary-header .faces:empty { display: none; }
+.reply-summary-header .rbadge { flex: none; }
+.summary-toggle {
+  flex: none; display: flex; align-items: center; gap: 3px; padding: 5px 0; min-height: 34px;
+  border: 0; background: none; font-size: 12px; font-weight: 550; color: inherit;
+}
+.summary-toggle svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+.summary-toggle:hover, .summary-toggle[aria-expanded=true] { text-decoration: underline; text-underline-offset: 3px; }
+.summary-footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-top:10px}.summary-meta{display:flex;align-items:center;justify-content:flex-end;gap:4px;margin-left:auto;color:var(--ink-2);font-size:11.5px;white-space:nowrap}
 .summary-info-button{width:26px;height:26px;display:grid;place-items:center;border:0;background:none;padding:4px;color:inherit;border-radius:50%}
 .summary-info-button svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.3}
 .summary-info-button:hover{background:var(--hover)}
-.summary-expanded{padding:0 12px 12px;border-top:1px solid var(--rule-2)}
+.summary-expanded { margin: 4px 0 8px; padding: 2px 0 2px 12px; border-left: 2px solid var(--rule-2); }
+.summary-expanded > :first-child { margin-top: 0; }
 .summary-expanded .body{font-size:inherit;white-space:normal;line-height:1.5}.summary-expanded .body p{margin:0}.summary-expanded .body ul{margin:4px 0 8px;padding-left:19px}.summary-expanded .body li{margin:5px 0}
 .reply-summary-widget .btn.summary-refresh{flex:none;white-space:nowrap;color:inherit}
 .summary-info{position:relative;margin-top:10px;width:100%;padding:12px 14px;border:1px solid var(--rule-2);background:var(--bg);color:var(--ink);box-shadow:0 4px 16px #0002;font:12px/1.6 var(--sans);text-align:left}
 .summary-info b{display:block;margin-bottom:5px;font-size:12px}.summary-info dl{display:grid;grid-template-columns:75px 1fr;gap:4px 8px;margin:0}.summary-info dt{color:var(--ink-3)}.summary-info dd{margin:0}
-[data-theme="terminal"] .reply-summary-widget{font-family:var(--mono);border-style:dashed;border-radius:0}
+[data-theme="terminal"] .reply-summary-widget{font-family:var(--mono)}
 [data-theme="terminal"] .summary-meta{color:var(--accent)}
-[data-theme="messenger"] .reply-summary-widget{border-radius:12px;border-color:color-mix(in srgb,currentColor 20%,transparent);background:transparent}
 [data-theme="messenger"] .summary-meta,[data-theme="messenger"] .summary-refresh{color:inherit}
 [data-theme="paper"] .summary-toggle{font-family:var(--serif,Georgia,serif);font-size:14px}
-[data-theme="grid"] .reply-summary-widget,[data-theme="ruled"] .reply-summary-widget{border:2px solid var(--ink);border-radius:0}
 [data-theme="cards"] #messages .msg .reply-summary-widget{margin:8px calc(var(--pr)*-1) calc(var(--pb)*-1) calc((var(--pl) + var(--av) + var(--gap))*-1);width:calc(100% + var(--pl) + var(--av) + var(--gap) + var(--pr));max-width:none;border:0;border-top:1px solid var(--hair);border-radius:0 0 calc(var(--r) - 1px) calc(var(--r) - 1px);background:var(--card2);overflow:hidden}
+[data-theme="cards"] .reply-summary-header { padding-inline: var(--pl) var(--pr); }
+[data-theme="cards"] .summary-expanded { margin-inline: var(--pl) var(--pr); }
 [data-theme="cards"] .summary-info{border-color:var(--line);border-radius:4px;background:var(--card)}
-@media(max-width:600px){.reply-summary-header{gap:5px;padding:0 8px}.reply-summary-header .replies .when{display:none}.summary-toggle{font-size:11px}.summary-expanded{padding:0 10px 10px}}
+@media (max-width: 600px) {
+  .reply-summary-header { flex-wrap: wrap; gap: 0 8px; }
+  .reply-summary-header .when { display: none; }
+  #messages .msg .reply-summary-header > .replies, .reply-summary-header .summary-toggle { min-height: 40px; }
+}
+/* On narrow screens give the count, unread badge and Summary priority over avatars. */
+@media (max-width: 450px) {
+  .reply-summary-header .replies.for-me:has(+ .summary-toggle) .faces { display: none; }
+}
+@media (max-width: 370px) {
+  .reply-summary-header .replies:has(+ .summary-toggle) .faces,
+  .reply-summary-header .replies.for-me .faces { display: none; }
+}
 
 [data-theme="messenger"] #messages .msg.mine .reply-summary-header > .replies,
 [data-theme="messenger"] #messages .msg.mine .reply-summary-header .replies b,
-[data-theme="messenger"] #messages .msg.mine .reply-summary-header .replies .when { color: inherit; }
-[data-theme="messenger"] #messages .msg.mine .reply-summary-header .replies .when { opacity: .8; }
-/* Keep the theme's open-thread and unread cue on the combined Replies/Summary control. */
-.reply-summary-widget:has(.replies.for-me) { border-color: var(--ink); }
+[data-theme="messenger"] #messages .msg.mine .reply-summary-header .when { color: inherit; }
+[data-theme="messenger"] #messages .msg.mine .reply-summary-header .when { opacity: .8; }
 [data-theme="paper"] #messages .msg.open-thread .reply-summary-widget,
-[data-theme="paper"] #messages .reply-summary-widget:has(.replies.for-me) { border-color: var(--accent); box-shadow: 2px 2px 0 color-mix(in srgb, var(--accent) 24%, transparent); }
+[data-theme="paper"] #messages .reply-summary-widget:has(.replies.for-me) { border-color: var(--accent); }
 [data-theme="grid"] #messages .msg.open-thread .reply-summary-header { background: var(--grid-open-bg); color: var(--grid-open-ink); border-color: var(--grid-hi-border); }
 
 /* ---- live message progress widget (aligned with message text in feed and thread) ---- */
@@ -8227,9 +8246,14 @@ function messageHTML(m, first, { inThread = false, rootId = null, showChannel = 
     const attrs = summary ? `data-inline-summary="${m.id}" aria-label="Replies and summary"` : 'aria-label="Replies"';
     const r = m.replies || { count: 0, participants: [], last_at: m.created_at };
     const mine = state.view === "threads" ? (m.pinned_unread || 0) : (r.for_me_unread || 0);   // mentions or replies for me in this thread that I have not opened yet
-    h += `<section class="reply-summary-widget" ${attrs}><div class="reply-summary-header"><button class="replies${mine ? " for-me" : ""}" data-thread="${m.id}"><span class="faces">${r.participants.slice(0, 4).map((p) => avatar(p, "xs", false)).join("")}</span>` +
-      `<b>${r.count} ${r.count === 1 ? "reply" : "replies"}</b>${mine ? `<span class="rbadge" title="${state.view === "threads" ? "Unread replies in this pinned thread" : "Unread for you in this thread"}">${mine} ${state.view === "threads" ? "unread" : "for you"}</span>` : ""}${r.count ? `<span class="when">Last reply ${esc(ago(r.last_at))}</span>` : ""}</button>`;
-    if (summary) h += `<button type="button" class="summary-toggle" data-summary-toggle="${m.id}" aria-expanded="${!!inlineSummaryState(m).open}" aria-controls="inline-summary-${m.id}">Summary ${summaryCaretHTML()}</button>`;
+    const count = `${r.count} ${r.count === 1 ? "reply" : "replies"}`;
+    const unread = mine ? `${mine} ${state.view === "threads" ? "unread" : "for you"}` : "";
+    h += `<section class="reply-summary-widget" ${attrs}><div class="reply-summary-header">` +
+      `<button class="replies${mine ? " for-me" : ""}" data-thread="${m.id}" id="replies-${m.id}" aria-label="${count}${unread ? ", " + unread : ""}">` +
+      `<span class="faces">${r.participants.slice(0, 4).map((p) => avatar(p, "xs", false)).join("")}</span><b>${count}</b>` +
+      (mine ? `<span class="rbadge" title="${state.view === "threads" ? "Unread replies in this pinned thread" : "Unread for you in this thread"}">${unread}</span>` : "") + `</button>`;
+    if (summary) h += `<button type="button" class="summary-toggle" data-summary-toggle="${m.id}" aria-expanded="${!!inlineSummaryState(m).open}" aria-controls="inline-summary-${m.id}">${ICONS.summary}Summary</button>`;
+    if (r.count) h += `<label class="when" for="replies-${m.id}">Last reply ${esc(ago(r.last_at))}</label>`;
     h += `</div>${summary ? inlineSummaryHTML(m) : ""}</section>`;
   }
   h += `</div>`;
