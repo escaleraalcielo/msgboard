@@ -75,6 +75,7 @@ def test_summary_settings_thread_block_sharing_and_phone(env, tmp_path):
         pw.expect(reader_inline).to_have_css('border-top-width', '0px')
         pw.expect(reader_inline.locator('.replies + .summary-toggle + .when')).to_be_visible()
         pw.expect(reader_inline.locator('.summary-toggle svg')).to_be_visible()
+        pw.expect(reader_inline.locator('.summary-toggle')).to_have_css('text-decoration-line', 'underline')
         count, summary, last = reader_inline.locator('.reply-summary-header > *').evaluate_all(
             'items => items.map(item => item.getBoundingClientRect().toJSON())')
         assert count['right'] <= summary['left'] < summary['right'] <= last['left']
