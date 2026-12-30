@@ -23,6 +23,7 @@ import math
 import re
 import secrets
 import sqlite3
+import time
 from typing import Any
 from functools import lru_cache
 from urllib.parse import unquote, urlsplit
@@ -2815,9 +2816,18 @@ def _attach_thread_summaries(conn, messages: list[dict], viewer: Principal | Non
     if not roots:
         return
     marks = ",".join("?" * len(roots))
+    # The stored status can outlive a source edit, deletion or timeout. Check only covered
+    # messages here, so later replies keep a usable summary visible without reading any bodies.
     has_summary = {r[0] for r in conn.execute(
-        f"""SELECT DISTINCT thread_id FROM summary_requests
-            WHERE thread_id IN ({marks}) AND scope_key = 'thread' AND status IN ('ready', 'pending')""", roots)}
+        f"""SELECT root.id FROM messages root WHERE root.id IN ({marks}) AND EXISTS (
+                SELECT 1 FROM summary_requests s
+                WHERE s.thread_id = root.id AND s.scope_key = 'thread'
+                  AND (s.status = 'ready' OR (s.status = 'pending' AND s.expires_at > ?))
+                  AND NOT EXISTS (
+                      SELECT 1 FROM json_each(s.source_ids) src LEFT JOIN messages m ON m.id = src.value
+                      WHERE m.id IS NULL OR m.edited_at > s.created_at
+                  )
+            )""", (*roots, time.time()))}
     for m in messages:
         if m["id"] in has_summary:
             m["has_thread_summary"] = True

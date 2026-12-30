@@ -64,9 +64,11 @@ def test_shared_summary_delivery_versions_and_retries(env):
     assert e.value.status == 404
     sam.post(cid, 'Wait for an approval', reply_to=root['id'])
     assert thom.summaries(cid, root['id'])['summaries'][0]['newer_count'] == 1
+    assert thom.read(cid)['messages'][0]['has_thread_summary']
     sam.edit(cid, root['id'], 'New constraint: no release at all')
     invalid = thom.summaries(cid, root['id'])['summaries'][0]
     assert invalid['status'] == 'invalidated' and invalid['body'] is None
+    assert not thom.read(cid)['messages'][0].get('has_thread_summary')
     # A retry of the original request cannot create a second job after edits.
     assert sam.request_summary(cid, root['id'], request_id='one')['id'] == job['id']
 
@@ -144,7 +146,10 @@ def test_invalidated_pending_requests_release_capacity(env):
     reply = agent.post(cid, 'An update', reply_to=extra[2]['id'])
     sam.cancel_summary(more[1]['id'])
     deleted_source_job = sam.request_summary(cid, extra[2]['id'])
+    sam.pin_thread(cid, extra[2]['id'])
+    assert sam.pinned_threads()['messages'][0]['has_thread_summary']
     env.op.delete_message(cid, reply['id'])
+    assert not sam.pinned_threads()['messages'][0].get('has_thread_summary')
     replacement = sam.request_summary(cid, extra[2]['id'])
     assert replacement['id'] != deleted_source_job['id']
     assert agent.complete_summary(current['id'], 'Current result')['status'] == 'ready'
